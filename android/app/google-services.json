@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1031649670980",
+    "project_id": "tolet-app-724a3",
+    "storage_bucket": "tolet-app-724a3.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1031649670980:android:1915b6faa541d74aa80911",
+        "android_client_info": {
+          "package_name": "com.example.tolet_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmjGj4UbMnnyEHrsnDlybJE_wW6zXwf6g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
