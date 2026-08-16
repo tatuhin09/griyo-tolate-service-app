@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/tolet_post.dart';
 import '../theme/app_colors.dart';
+import 'post_map_screen.dart';
 
 class DetailsScreen extends StatefulWidget {
   final ToLetPost post;
@@ -33,9 +34,9 @@ class _DetailsScreenState extends State<DetailsScreen> {
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
     } else if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('কল করা যাচ্ছে না')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('কল করা যাচ্ছে না')));
     }
   }
 
@@ -61,14 +62,19 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     Container(
                       color: const Color(0xFFE2E8F0),
                       child: Center(
-                        child: Icon(Icons.home_work_outlined, size: 80, color: AppColors.primary.withValues(alpha: 0.4)),
+                        child: Icon(
+                          Icons.home_work_outlined,
+                          size: 80,
+                          color: AppColors.primary.withValues(alpha: 0.4),
+                        ),
                       ),
                     )
                   else ...[
                     PageView.builder(
                       controller: _pageController,
                       itemCount: images.length,
-                      onPageChanged: (index) => setState(() => _currentImageIndex = index),
+                      onPageChanged: (index) =>
+                          setState(() => _currentImageIndex = index),
                       itemBuilder: (context, index) {
                         return Image.network(
                           images[index],
@@ -77,13 +83,26 @@ class _DetailsScreenState extends State<DetailsScreen> {
                             if (progress == null) return child;
                             return Container(
                               color: const Color(0xFFE2E8F0),
-                              child: const Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                              child: const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.primary,
+                                ),
+                              ),
                             );
                           },
-                          errorBuilder: (context, error, stackTrace) => Container(
-                            color: const Color(0xFFE2E8F0),
-                            child: Center(child: Icon(Icons.broken_image_outlined, size: 60, color: AppColors.primary.withValues(alpha: 0.4))),
-                          ),
+                          errorBuilder: (context, error, stackTrace) =>
+                              Container(
+                                color: const Color(0xFFE2E8F0),
+                                child: Center(
+                                  child: Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 60,
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.4,
+                                    ),
+                                  ),
+                                ),
+                              ),
                         );
                       },
                     ),
@@ -120,7 +139,10 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [Colors.black.withValues(alpha: 0.35), Colors.transparent],
+                          colors: [
+                            Colors.black.withValues(alpha: 0.35),
+                            Colors.transparent,
+                          ],
                         ),
                       ),
                     ),
@@ -139,17 +161,33 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
-                        child: Text(post.title, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                        child: Text(
+                          post.title,
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.textDark,
+                          ),
+                        ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
-                          color: post.isAvailable ? const Color(0xFF10B981) : const Color(0xFFEF4444),
+                          color: post.isAvailable
+                              ? const Color(0xFF10B981)
+                              : const Color(0xFFEF4444),
                           borderRadius: BorderRadius.circular(30),
                         ),
                         child: Text(
                           post.isAvailable ? 'খালি আছে' : 'বুক হয়ে গেছে',
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -157,9 +195,21 @@ class _DetailsScreenState extends State<DetailsScreen> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(Icons.location_on_rounded, size: 18, color: Color(0xFF2563EB)),
+                      const Icon(
+                        Icons.location_on_rounded,
+                        size: 18,
+                        color: Color(0xFF2563EB),
+                      ),
                       const SizedBox(width: 4),
-                      Expanded(child: Text(post.location, style: const TextStyle(color: AppColors.textMuted, fontSize: 15))),
+                      Expanded(
+                        child: Text(
+                          post.location,
+                          style: const TextStyle(
+                            color: AppColors.textMuted,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 20),
@@ -168,7 +218,13 @@ class _DetailsScreenState extends State<DetailsScreen> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4))],
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -176,27 +232,69 @@ class _DetailsScreenState extends State<DetailsScreen> {
                         RichText(
                           text: TextSpan(
                             text: '৳ ',
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppColors.accent),
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: AppColors.accent,
+                            ),
                             children: [
-                              TextSpan(text: post.price, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.accent)),
-                              const TextSpan(text: ' / মাস', style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                              TextSpan(
+                                text: post.price,
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.accent,
+                                ),
+                              ),
+                              const TextSpan(
+                                text: ' / মাস',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textMuted,
+                                ),
+                              ),
                             ],
                           ),
                         ),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(color: AppColors.chipBg, borderRadius: BorderRadius.circular(8)),
-                          child: Text(post.category, style: const TextStyle(color: AppColors.chipText, fontWeight: FontWeight.w600)),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.chipBg,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            post.category,
+                            style: const TextStyle(
+                              color: AppColors.chipText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const Text('বিস্তারিত', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                  const Text(
+                    'বিস্তারিত',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textDark,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(
-                    post.description?.isNotEmpty == true ? post.description! : 'বাড়িওয়ালা কোনো অতিরিক্ত বিবরণ দেননি।',
-                    style: const TextStyle(fontSize: 14, color: AppColors.textMuted, height: 1.5),
+                    post.description?.isNotEmpty == true
+                        ? post.description!
+                        : 'বাড়িওয়ালা কোনো অতিরিক্ত বিবরণ দেননি।',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: AppColors.textMuted,
+                      height: 1.5,
+                    ),
                   ),
                   const SizedBox(height: 100),
                 ],
@@ -207,15 +305,67 @@ class _DetailsScreenState extends State<DetailsScreen> {
       ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: SizedBox(
-          width: double.infinity,
-          height: 52,
-          child: ElevatedButton.icon(
-            onPressed: () => _callOwner(context),
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-            icon: const Icon(Icons.call, color: Colors.white),
-            label: const Text('মালিককে কল করুন', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-          ),
+        child: Row(
+          children: [
+            Expanded(
+              child: SizedBox(
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: post.latitude != null && post.longitude != null
+                      ? () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PostMapScreen(
+                                latitude: post.latitude!,
+                                longitude: post.longitude!,
+                                title: post.title,
+                                rentLabel: '৳ ${post.price}/মাস',
+                              ),
+                            ),
+                          );
+                        }
+                      : null,
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(
+                      color: post.latitude != null && post.longitude != null
+                          ? AppColors.primary
+                          : Colors.grey.shade300,
+                      width: 1.5,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('মানচিত্র'),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: SizedBox(
+                height: 52,
+                child: ElevatedButton.icon(
+                  onPressed: () => _callOwner(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.call, color: Colors.white),
+                  label: const Text(
+                    'কল করুন',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

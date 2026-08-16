@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/tolet_post.dart';
 import '../widgets/tolet_card.dart';
-import 'add_post_screen.dart';
 import 'details_screen.dart';
+import 'home_map_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -16,12 +16,21 @@ class HomeScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         title: const Text(
           'To-Let | বাসা ভাড়া',
-          style: TextStyle(color: Color(0xFF0F172A), fontWeight: FontWeight.w800, fontSize: 22),
+          style: TextStyle(
+            color: Color(0xFF0F172A),
+            fontWeight: FontWeight.w800,
+            fontSize: 22,
+          ),
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.search_rounded, color: Color(0xFF0F172A)),
-            onPressed: () {},
+            icon: const Icon(Icons.map_outlined),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HomeMapScreen()),
+              );
+            },
           ),
           const SizedBox(width: 8),
         ],
@@ -45,7 +54,12 @@ class HomeScreen extends StatelessWidget {
           }
 
           final posts = docs
-              .map((doc) => ToLetPost.fromMap(doc.id, doc.data() as Map<String, dynamic>))
+              .map(
+                (doc) => ToLetPost.fromMap(
+                  doc.id,
+                  doc.data() as Map<String, dynamic>,
+                ),
+              )
               .toList();
 
           return ListView.builder(
@@ -56,24 +70,15 @@ class HomeScreen extends StatelessWidget {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (context) => DetailsScreen(post: posts[index])),
+                  MaterialPageRoute(
+                    builder: (context) => DetailsScreen(post: posts[index]),
+                  ),
                 );
               },
             ),
           );
         },
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(context, MaterialPageRoute(builder: (context) => const AddPostScreen()));
-        },
-        elevation: 4,
-        backgroundColor: const Color(0xFF1E3A8A),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_home_work_rounded),
-        label: const Text('পোস্ট করুন', style: TextStyle(fontWeight: FontWeight.bold)),
-      ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
     );
   }
 }

@@ -10,6 +10,8 @@ class ToLetPost {
   final String? description;
   final String? contactNumber;
   final List<String> imageUrls;
+  final double? latitude;
+  final double? longitude;
 
   ToLetPost({
     required this.id,
@@ -21,6 +23,8 @@ class ToLetPost {
     this.description,
     this.contactNumber,
     this.imageUrls = const [],
+    this.latitude,
+    this.longitude,
   });
 
   Map<String, dynamic> toMap() {
@@ -33,6 +37,8 @@ class ToLetPost {
       'description': description,
       'contactNumber': contactNumber,
       'imageUrls': imageUrls,
+      if (latitude != null && longitude != null)
+      'geoLocation': GeoPoint(latitude!, longitude!),
       'createdAt': FieldValue.serverTimestamp(),
     };
   }
@@ -45,6 +51,7 @@ class ToLetPost {
       // পুরনো (একক ছবির) পোস্টগুলোর সাথে সামঞ্জস্য রাখার জন্য
       urls = [map['imageUrl']];
     }
+    final geo = map['geoLocation'] as GeoPoint?;
 
     return ToLetPost(
       id: id,
@@ -56,6 +63,8 @@ class ToLetPost {
       description: map['description'],
       contactNumber: map['contactNumber'],
       imageUrls: urls,
+      latitude: geo?.latitude,
+      longitude: geo?.longitude,
     );
   }
 }
