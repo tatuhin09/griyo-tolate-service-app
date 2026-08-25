@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/material.dart';
 
-import 'theme/app_colors.dart';
+import 'core/theme/app_theme.dart';
 import 'screens/main_navigation.dart';
 
 Future<void> main() async {
@@ -18,12 +18,8 @@ class ToLetApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'TSearch',
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: AppColors.background,
-        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primary),
-      ),
-      home: const MainNavigation(), // এখান থেকে মেইন নেভিগেশন শুরু হবে
+      theme: AppTheme.lightTheme,
+      home: const MainNavigation(),
     );
   }
 }
