@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../widgets/rental_property_types.dart';
 import '../core/backend/native_supabase_auth.dart';
 import '../core/property/supabase_property_repository.dart';
 import '../services/supabase_rental_requests.dart';
@@ -412,15 +413,9 @@ class _LookingForPostScreenState extends State<LookingForPostScreen> {
   static const Color _border = AppColors.border;
 
   static const List<String> _lookingTypes = [
-    'Apartment / Flat',
-    'House',
+    ...rentalPropertyTypes,
     'Single Room',
     'Roommate',
-    'Sublet',
-    'Hostel / Mess',
-    'Studio Apartment',
-    'Shared Apartment',
-    'Other',
   ];
 
   static const List<String> _featuresList = [
