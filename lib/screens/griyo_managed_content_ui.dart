@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/localization/app_language.dart';
@@ -24,6 +25,7 @@ class GriyoBanners extends StatefulWidget {
 class _GriyoBannersState extends State<GriyoBanners>
     with WidgetsBindingObserver {
   late var _rows = GriyoManagedContent.banners();
+  int _page = 0;
 
   @override
   void initState() {
@@ -34,7 +36,10 @@ class _GriyoBannersState extends State<GriyoBanners>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      setState(() => _rows = GriyoManagedContent.banners());
+      setState(() {
+        _page = 0;
+        _rows = GriyoManagedContent.banners();
+      });
     }
   }
 
@@ -53,26 +58,52 @@ class _GriyoBannersState extends State<GriyoBanners>
         return end == null || end.isAfter(DateTime.now());
       }).toList();
       if (rows.isEmpty) return const SizedBox.shrink();
-      return SizedBox(
-        height: 135,
-        child: PageView(
-          controller: null,
-          children: [
-            for (final row in rows)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    GriyoManagedContent.bannerUrl(row['object_path'] as String),
-                    fit: BoxFit.cover,
-                    semanticLabel: row['title'] as String,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      return Column(
+        children: [
+          SizedBox(
+            height: 135,
+            child: PageView(
+              key: ObjectKey(_rows),
+              onPageChanged: (page) => setState(() => _page = page),
+              children: [
+                for (final row in rows)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Image.network(
+                        GriyoManagedContent.bannerUrl(
+                          row['object_path'] as String,
+                        ),
+                        fit: BoxFit.cover,
+                        semanticLabel: row['title'] as String,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-          ],
-        ),
+              ],
+            ),
+          ),
+          if (rows.length > 1)
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var index = 0; index < rows.length; index++)
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    width: index == _page ? 16 : 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: index == _page
+                          ? AppColors.primary
+                          : AppColors.borderStrong,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+              ],
+            ),
+        ],
       );
     },
   );
