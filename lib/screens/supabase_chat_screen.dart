@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
+import '../widgets/griyo_ui.dart';
 import '../core/localization/app_language.dart';
 import '../services/supabase_chat.dart';
 import '../services/report_service.dart';
@@ -394,11 +395,15 @@ class _SupabaseChatScreenState extends State<SupabaseChatScreen>
               return const Center(child: CircularProgressIndicator());
             }
             if (live.isEmpty) {
-              return Center(
-                child: serviceMessage(
-                  context,
-                  'Send the first message.',
-                  'প্রথম মেসেজটি পাঠান।',
+              return GriyoEmptyState(
+                icon: Icons.chat_bubble_outline,
+                title: context.tr(
+                  'Send the first message',
+                  'প্রথম মেসেজটি পাঠান',
+                ),
+                subtitle: context.tr(
+                  'Messages in this conversation will appear here.',
+                  'এই কথোপকথনের মেসেজগুলো এখানে দেখা যাবে।',
                 ),
               );
             }

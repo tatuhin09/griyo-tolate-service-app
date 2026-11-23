@@ -255,6 +255,23 @@ class _SupabaseRentalsState extends State<_SupabaseRentals> {
             ],
           ),
         ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: Row(
+            children: [
+              const Icon(LucideIcons.mapPin, size: 17),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  _filters.area.isEmpty
+                      ? context.tr('All areas', 'সব এলাকা')
+                      : _filters.area,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
         if (GriyoManagedContent.areas.isNotEmpty)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,

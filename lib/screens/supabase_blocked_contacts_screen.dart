@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/localization/app_language.dart';
 import '../services/supabase_chat.dart';
+import '../widgets/griyo_ui.dart';
 import 'supabase_service_ui.dart';
 
 class SupabaseBlockedContactsScreen extends StatefulWidget {
@@ -68,27 +69,40 @@ class _SupabaseBlockedContactsScreenState
         }
         final rows = snapshot.data ?? [];
         if (rows.isEmpty) {
-          return Center(
-            child: serviceMessage(
-              context,
-              'No blocked accounts.',
-              'কোনো অ্যাকাউন্ট ব্লক করা নেই।',
+          return GriyoEmptyState(
+            icon: Icons.block_outlined,
+            title: context.tr(
+              'No blocked accounts',
+              'কোনো অ্যাকাউন্ট ব্লক করা নেই',
+            ),
+            subtitle: context.tr(
+              'Accounts you block will appear here.',
+              'যেসব অ্যাকাউন্ট ব্লক করবেন, সেগুলো এখানে দেখা যাবে।',
             ),
           );
         }
-        return ListView.builder(
-          itemCount: rows.length,
-          itemBuilder: (context, index) {
-            final contact = rows[index];
-            return ListTile(
-              leading: const Icon(Icons.block_outlined),
-              title: Text(contact['display_name'] as String),
-              trailing: TextButton(
-                onPressed: _busy ? null : () => _unblock(contact),
-                child: Text(context.tr('Unblock', 'আনব্লক করুন')),
-              ),
-            );
-          },
+        return RefreshIndicator(
+          onRefresh: () async => _reload(),
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            physics: const AlwaysScrollableScrollPhysics(),
+            itemCount: rows.length,
+            itemBuilder: (context, index) {
+              final contact = rows[index];
+              return GriyoSurface(
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: EdgeInsets.zero,
+                child: ListTile(
+                  leading: const Icon(Icons.block_outlined),
+                  title: Text(contact['display_name'] as String),
+                  trailing: TextButton(
+                    onPressed: _busy ? null : () => _unblock(contact),
+                    child: Text(context.tr('Unblock', 'আনব্লক করুন')),
+                  ),
+                ),
+              );
+            },
+          ),
         );
       },
     ),
