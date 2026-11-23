@@ -3,5 +3,6 @@
   "GRIYO_PROPERTY_BACKEND": "firebase",
   "SUPABASE_URL": "",
   "SUPABASE_PUBLISHABLE_KEY": "",
-  "GRIYO_AUTH_BACKEND": "firebase"
+  "GRIYO_AUTH_BACKEND": "firebase",
+  "GRIYO_SUPABASE_PHONE_OTP_ENABLED": false
 }

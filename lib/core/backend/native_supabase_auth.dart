@@ -1,11 +1,52 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../localization/bangladesh_mobile.dart';
 import 'backend_bootstrap.dart';
 
 class NativeSupabaseAuth {
   static const enabled =
-      String.fromEnvironment('GRIYO_AUTH_BACKEND', defaultValue: 'firebase') ==
+      String.fromEnvironment('GRIYO_AUTH_BACKEND', defaultValue: 'supabase') ==
       'supabase';
+
+  static const phoneOtpEnabled = bool.fromEnvironment(
+    'GRIYO_SUPABASE_PHONE_OTP_ENABLED',
+  );
+
+  static Future<void> requestOtp(String phone) =>
+      auth.signInWithOtp(phone: normalizeBangladeshMobile(phone));
+
+  static Future<void> verifyOtp(String phone, String code) async {
+    final response = await auth.verifyOTP(
+      phone: normalizeBangladeshMobile(phone),
+      token: code,
+      type: OtpType.sms,
+    );
+    if (response.session == null) {
+      throw const AuthException('Missing session');
+    }
+  }
+
+  static Future<void> requestPhoneLink(String phone) async {
+    if (user == null) throw const AuthException('Sign in again');
+    await auth.updateUser(
+      UserAttributes(phone: normalizeBangladeshMobile(phone)),
+    );
+  }
+
+  static Future<void> verifyPhoneLink(String phone, String code) async {
+    final accountId = user?.id;
+    if (accountId == null) throw const AuthException('Sign in again');
+    final response = await auth.verifyOTP(
+      phone: normalizeBangladeshMobile(phone),
+      token: code,
+      type: OtpType.phoneChange,
+    );
+    if (response.user?.id != accountId ||
+        response.user?.phoneConfirmedAt == null ||
+        user?.id != accountId) {
+      throw const AuthException('Phone verification incomplete');
+    }
+  }
 
   static const confirmationUrl = 'bd.griyo.app://auth/confirm';
   static const recoveryUrl = 'bd.griyo.app://auth/recovery';

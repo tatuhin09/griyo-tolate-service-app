@@ -222,26 +222,23 @@ class _SupabaseServicesScreenState extends State<SupabaseServicesScreen> {
 
   Widget _categories(BuildContext context) {
     final ids = SupabaseServices.categories;
-    return SizedBox(
-      height: 96,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        children: [
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _CategoryTile(
+          icon: Icons.apps_rounded,
+          label: context.tr('All', 'সব'),
+          selected: _category == null,
+          onTap: () => _selectCategory(null),
+        ),
+        for (final id in ids)
           _CategoryTile(
-            icon: Icons.apps_rounded,
-            label: context.tr('All', 'সব'),
-            selected: _category == null,
-            onTap: () => _selectCategory(null),
+            icon: _categoryIcon(id),
+            label: serviceCategoryLabel(context, id),
+            selected: _category == id,
+            onTap: () => _selectCategory(_category == id ? null : id),
           ),
-          for (final id in ids)
-            _CategoryTile(
-              icon: _categoryIcon(id),
-              label: serviceCategoryLabel(context, id),
-              selected: _category == id,
-              onTap: () => _selectCategory(_category == id ? null : id),
-            ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -376,44 +373,23 @@ class _CategoryTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(right: 12),
-    child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: SizedBox(
-        width: 72,
-        child: Column(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Semantics(
+      selected: selected,
+      child: OutlinedButton(
+        onPressed: onTap,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: selected
+              ? AppColors.primaryLight
+              : AppColors.surface,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        ),
+        child: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: selected ? AppColors.primary : AppColors.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: selected ? AppColors.primary : AppColors.border,
-                ),
-              ),
-              child: Icon(
-                icon,
-                color: selected ? Colors.white : AppColors.primary,
-                size: 26,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                height: 1.15,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                color: selected ? AppColors.primaryDark : AppColors.textBody,
-              ),
-            ),
+            Icon(icon, color: AppColors.primary),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label)),
+            if (selected) const Icon(Icons.check, color: AppColors.primary),
           ],
         ),
       ),

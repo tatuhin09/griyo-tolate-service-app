@@ -4,15 +4,18 @@ import '../core/backend/native_supabase_auth.dart';
 import '../core/localization/app_language.dart';
 import '../core/property/property_record.dart';
 import '../core/property/property_repositories.dart';
+import '../core/property/supabase_property_repository.dart';
 import '../services/report_service.dart';
 import '../services/supabase_phone_push.dart';
 import '../theme/app_colors.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/griyo_ui.dart';
+import '../widgets/listing_images.dart';
 import 'add_post_screen.dart';
 import 'griyo_managed_content_ui.dart';
 import 'supabase_blocked_contacts_screen.dart';
 import 'supabase_reports_screen.dart';
+import 'supabase_phone_otp_screen.dart';
 
 /// Redesigned Profile tab.
 ///
@@ -69,6 +72,21 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
     }
   }
 
+  Future<void> _linkPhone() async {
+    final linked = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const SupabasePhoneOtpScreen(
+          linking: true,
+          request: NativeSupabaseAuth.requestPhoneLink,
+          verify: NativeSupabaseAuth.verifyPhoneLink,
+        ),
+      ),
+    );
+    if (mounted && linked == true) {
+      _feedback('Mobile number verified.', 'মোবাইল নম্বর যাচাই হয়েছে।');
+    }
+  }
+
   Future<void> _postRental() async {
     await Navigator.push<bool>(
       context,
@@ -88,6 +106,17 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
     setState(() => _busy = true);
     try {
       final repository = PropertyRepositories.current;
+      if (action == 'confirm-availability' &&
+          repository is SupabasePropertyRepository) {
+        await repository.confirmAvailability(record.id);
+        if (mounted) {
+          _feedback(
+            'Availability confirmed.',
+            'বাসাটি খালি আছে বলে নিশ্চিত করা হয়েছে।',
+          );
+        }
+        return;
+      }
       if (action == 'relist') {
         await repository.relist(record.id);
       } else {
@@ -139,6 +168,7 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
             children: [
               _ProfileHeader(
                 name: _name,
+                photoUrl: NativeSupabaseAuth.photoUrl,
                 email: email,
                 city: _city,
                 bio: _bio,
@@ -192,6 +222,16 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
                       ),
                     ),
                   ),
+                  if (NativeSupabaseAuth.phoneOtpEnabled &&
+                      NativeSupabaseAuth.user?.email?.isNotEmpty == true)
+                    _MenuTile(
+                      icon: Icons.phone_android_outlined,
+                      title: context.tr(
+                        'Link or change mobile number',
+                        'মোবাইল নম্বর যুক্ত করুন বা বদলান',
+                      ),
+                      onTap: _linkPhone,
+                    ),
                   if (SupabasePhonePush.available) const _PhonePushTile(),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -268,6 +308,7 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
     required this.name,
+    required this.photoUrl,
     required this.email,
     required this.city,
     required this.bio,
@@ -275,6 +316,7 @@ class _ProfileHeader extends StatelessWidget {
   });
 
   final String name;
+  final String? photoUrl;
   final String email;
   final String city;
   final String bio;
@@ -286,6 +328,22 @@ class _ProfileHeader extends StatelessWidget {
     final initial = trimmed.isEmpty
         ? '?'
         : String.fromCharCode(trimmed.runes.first).toUpperCase();
+    final photo = photoUrl;
+    final canOpenPhoto = photo != null && isRemoteListingMedia(photo);
+    final avatar = CircleAvatar(
+      radius: 34,
+      backgroundColor: Colors.white,
+      foregroundImage: canOpenPhoto ? NetworkImage(photo) : null,
+      onForegroundImageError: canOpenPhoto ? (_, _) {} : null,
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 28,
+          fontWeight: FontWeight.w900,
+          color: AppColors.primary,
+        ),
+      ),
+    );
     return Container(
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(
@@ -307,18 +365,24 @@ class _ProfileHeader extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: Colors.white,
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.primary,
+              if (canOpenPhoto)
+                Tooltip(
+                  message: context.tr(
+                    'View profile photo',
+                    'প্রোফাইল ছবি দেখুন',
                   ),
-                ),
-              ),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => ListingPhotoGallery(images: [photo]),
+                      ),
+                    ),
+                    child: avatar,
+                  ),
+                )
+              else
+                avatar,
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -606,6 +670,13 @@ class _PostTile extends StatelessWidget {
             value: 'edit',
             child: Text(context.tr('Edit', 'সম্পাদনা')),
           ),
+          if (status == 'active' &&
+              post.isAvailable &&
+              PropertyRepositories.current is SupabasePropertyRepository)
+            PopupMenuItem(
+              value: 'confirm-availability',
+              child: Text(context.tr('Still available', 'এখনো খালি আছে')),
+            ),
           if (status == 'active')
             PopupMenuItem(
               value: 'paused',

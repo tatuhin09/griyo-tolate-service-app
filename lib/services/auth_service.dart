@@ -1,4 +1,5 @@
 import '../core/backend/native_supabase_auth.dart';
+import '../core/localization/bangladesh_mobile.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -93,18 +94,8 @@ class AuthService {
   // PHONE HELPERS
   // ============================================================
 
-  static String normalizeBangladeshPhone(String value) {
-    final compact = value.trim().replaceAll(RegExp(r'[\s()-]'), '');
-    final digits = compact.replaceAllMapped(
-      RegExp(r'[০-৯]'),
-      (match) => (match[0]!.codeUnitAt(0) - '০'.codeUnitAt(0)).toString(),
-    );
-    final match = RegExp(r'^(?:\+?880|0)?(1[3-9]\d{8})$').firstMatch(digits);
-    if (match == null) {
-      throw const FormatException('Invalid Bangladesh mobile number');
-    }
-    return '+880${match[1]}';
-  }
+  static String normalizeBangladeshPhone(String value) =>
+      normalizeBangladeshMobile(value);
 
   static String _phoneToInternalEmail(String phone) {
     final normalized = normalizeBangladeshPhone(phone);

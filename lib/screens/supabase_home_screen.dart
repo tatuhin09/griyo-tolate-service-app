@@ -82,6 +82,25 @@ class _SupabaseHomeScreenState extends State<SupabaseHomeScreen>
   ).asBroadcastStream();
   final _rentals = GlobalKey<_SupabaseRentalsState>();
   int _selected = 0;
+  final _tabTaps = Stopwatch()..start();
+  Duration? _lastHomeTap;
+
+  void _selectTab(int index) {
+    final previous = _selected;
+    if (index != previous) setState(() => _selected = index);
+    if (index != 0) {
+      _lastHomeTap = null;
+      return;
+    }
+    final now = _tabTaps.elapsed;
+    final last = _lastHomeTap;
+    final refresh =
+        previous == 0 &&
+        last != null &&
+        now - last <= const Duration(milliseconds: 350);
+    _lastHomeTap = refresh ? null : now;
+    _rentals.currentState?._returnToTop(refresh: refresh);
+  }
 
   void _openLookingFor() => openServicePage<void>(
     context,
@@ -117,7 +136,7 @@ class _SupabaseHomeScreenState extends State<SupabaseHomeScreen>
     ),
     bottomNavigationBar: GriyoBottomNav(
       selectedIndex: _selected,
-      onSelected: (index) => setState(() => _selected = index),
+      onSelected: _selectTab,
       onPost: _showPostActions,
       items: [
         GriyoNavItem(
@@ -164,10 +183,34 @@ class _SupabaseRentalsState extends State<_SupabaseRentals> {
   Stream<List<PropertyRecord>> _listings = PropertyRepositories.current
       .watchAll(newestFirst: true);
   final _query = TextEditingController();
+  late final _scroll = ScrollController()..addListener(_updateHeader);
+  bool _compact = false;
+  String? _selectedArea;
+
+  void _updateHeader() {
+    final compact = _scroll.offset > 16;
+    if (_compact != compact) setState(() => _compact = compact);
+  }
+
+  void _returnToTop({required bool refresh}) {
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
+    if (refresh) _reloadListings();
+  }
+
+  String get _areaTitle => _filters.area.isNotEmpty
+      ? _filters.area
+      : _selectedArea ?? context.tr('All areas', 'সব এলাকা');
   var _filters = const RentalSearchFilters();
 
   @override
   void dispose() {
+    _scroll.dispose();
     _query.dispose();
     super.dispose();
   }
@@ -211,7 +254,10 @@ class _SupabaseRentalsState extends State<_SupabaseRentals> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const GriyoBrandMark(size: 36),
+      title: _compact
+          ? Text(_areaTitle, maxLines: 1, overflow: TextOverflow.ellipsis)
+          : const GriyoBrandMark(size: 36),
+      toolbarHeight: _compact ? 40 : kToolbarHeight,
       actions: [
         GriyoMessagesButton(inbox: widget.alerts),
         RentalMatchBell(alerts: widget.alerts),
@@ -226,8 +272,10 @@ class _SupabaseRentalsState extends State<_SupabaseRentals> {
               Expanded(
                 child: TextField(
                   controller: _query,
-                  onChanged: (value) =>
-                      setState(() => _filters = _filters.withQuery(value)),
+                  onChanged: (value) => setState(() {
+                    _selectedArea = null;
+                    _filters = _filters.withQuery(value);
+                  }),
                   decoration: InputDecoration(
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: IconButton(
@@ -252,79 +300,6 @@ class _SupabaseRentalsState extends State<_SupabaseRentals> {
                 icon: const Icon(LucideIcons.map),
                 onPressed: _openMap,
               ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: Row(
-            children: [
-              const Icon(LucideIcons.mapPin, size: 17),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  _filters.area.isEmpty
-                      ? context.tr('All areas', 'সব এলাকা')
-                      : _filters.area,
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (GriyoManagedContent.areas.isNotEmpty)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: Row(
-              children: [
-                for (final area in GriyoManagedContent.areas.take(12))
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ActionChip(
-                      label: Text(
-                        context.tr(
-                          area['area_en'] as String,
-                          area['area_bn'] as String,
-                        ),
-                      ),
-                      onPressed: () {
-                        final label = context.tr(
-                          area['area_en'] as String,
-                          area['area_bn'] as String,
-                        );
-                        setState(() {
-                          _query.text = label;
-                          _filters = _filters.withQuery(label);
-                        });
-                      },
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            children: [
-              for (final type in [null, ...RentalType.values])
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(
-                      type?.label(context) ?? context.tr('All', 'সব'),
-                    ),
-                    selected: type == null
-                        ? _filters.types.isEmpty
-                        : _filters.types.contains(type),
-                    onSelected: (_) => setState(() {
-                      _filters = _filters.withFacets(
-                        types: type == null ? {} : {type},
-                      );
-                    }),
-                  ),
-                ),
             ],
           ),
         ),
@@ -356,8 +331,93 @@ class _SupabaseRentalsState extends State<_SupabaseRentals> {
               return RefreshIndicator(
                 onRefresh: () async => _reloadListings(),
                 child: CustomScrollView(
+                  controller: _scroll,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
+                    SliverToBoxAdapter(
+                      child: Column(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                            child: Row(
+                              children: [
+                                const Icon(LucideIcons.mapPin, size: 17),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _areaTitle,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.labelMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (GriyoManagedContent.areas.isNotEmpty)
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                              child: Row(
+                                children: [
+                                  for (final area
+                                      in GriyoManagedContent.areas.take(12))
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ActionChip(
+                                        label: Text(
+                                          context.tr(
+                                            area['area_en'] as String,
+                                            area['area_bn'] as String,
+                                          ),
+                                        ),
+                                        onPressed: () {
+                                          final label = context.tr(
+                                            area['area_en'] as String,
+                                            area['area_bn'] as String,
+                                          );
+                                          setState(() {
+                                            _query.text = label;
+                                            _selectedArea = label;
+                                            _filters = _filters.withQuery(
+                                              label,
+                                            );
+                                          });
+                                        },
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Row(
+                              children: [
+                                for (final type in [null, ...RentalType.values])
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: ChoiceChip(
+                                      label: Text(
+                                        type?.label(context) ??
+                                            context.tr('All', 'সব'),
+                                      ),
+                                      selected: type == null
+                                          ? _filters.types.isEmpty
+                                          : _filters.types.contains(type),
+                                      onSelected: (_) => setState(() {
+                                        _filters = _filters.withFacets(
+                                          types: type == null ? {} : {type},
+                                        );
+                                      }),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     SliverToBoxAdapter(
                       child: Column(
                         children: [

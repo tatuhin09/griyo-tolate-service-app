@@ -172,6 +172,18 @@ class SupabasePropertyRepository implements PropertyRepository {
     if (result == null) throw StateError('Listing is unavailable.');
   }
 
+  Future<void> confirmAvailability(String documentId) async {
+    final owner = await profileId();
+    final result = await _rows
+        .update({'status': 'active'})
+        .eq('id', documentId)
+        .eq('owner_profile_id', owner)
+        .eq('status', 'active')
+        .select('id')
+        .maybeSingle();
+    if (result == null) throw StateError('Listing is no longer active.');
+  }
+
   @override
   Future<String> relist(String documentId) async {
     await profileId();

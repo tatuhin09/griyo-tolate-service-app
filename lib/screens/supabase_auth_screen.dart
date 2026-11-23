@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../core/backend/native_supabase_auth.dart';
 import '../core/localization/app_language.dart';
 import '../widgets/auth_form.dart';
+import 'supabase_phone_otp_screen.dart';
 
 enum _AuthMode { login, signup, reset }
 
@@ -262,6 +263,20 @@ class _SupabaseAuthScreenState extends State<SupabaseAuthScreen> {
           ),
         ),
         if (_mode == _AuthMode.login) ...[
+          if (NativeSupabaseAuth.phoneOtpEnabled)
+            OutlinedButton.icon(
+              onPressed: _busy
+                  ? null
+                  : () => Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => const SupabasePhoneOtpScreen(),
+                      ),
+                    ),
+              icon: const Icon(Icons.sms_outlined),
+              label: Text(
+                context.tr('Continue with phone', 'ফোন নম্বর দিয়ে চালিয়ে যান'),
+              ),
+            ),
           TextButton(
             onPressed: _busy ? null : () => _switch(_AuthMode.reset),
             child: Text(

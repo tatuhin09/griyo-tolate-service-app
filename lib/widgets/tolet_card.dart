@@ -170,7 +170,7 @@ Griyo - Find. Connect. Move In.
               : ListingImage(
                   source: imageUrl,
                   frame: post.coverFrame,
-                  cacheWidth: 1440,
+                  cacheWidth: 600,
                 ),
           const DecoratedBox(
             decoration: BoxDecoration(

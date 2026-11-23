@@ -572,6 +572,7 @@ class _DetailsScreenState extends State<DetailsScreen> {
               onTap: () => _openGallery(index),
               child: ListingImage(
                 source: images[index],
+                cacheWidth: 1080,
                 frame: index == 0 ? _post.coverFrame : null,
                 allowLocal: widget.isPreview,
                 fit: index == 0 && _post.coverFrame == null
