@@ -247,11 +247,15 @@ class SupabaseServices {
 
   static String bookingDraftId() => SupabasePropertyRepository.draftId();
 
-  static Stream<List<ServiceRow>> bookings({required bool provider}) => _client
+  static Stream<List<ServiceRow>> bookings({
+    required bool provider,
+    int limit = 30,
+  }) => _client
       .from('service_bookings')
       .stream(primaryKey: ['id'])
       .eq(provider ? 'provider_id' : 'customer_id', me)
-      .order('updated_at', ascending: false);
+      .order('updated_at', ascending: false)
+      .limit(limit);
 
   static Stream<List<ServiceRow>> booking(String id) =>
       _client.from('service_bookings').stream(primaryKey: ['id']).eq('id', id);

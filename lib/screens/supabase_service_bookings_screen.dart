@@ -19,8 +19,15 @@ class SupabaseServiceBookingsScreen extends StatefulWidget {
 
 class _SupabaseServiceBookingsScreenState
     extends State<SupabaseServiceBookingsScreen> {
+  static const _pageSize = 30;
   late bool _provider = widget.asProvider;
-  late var _bookings = SupabaseServices.bookings(provider: _provider);
+  int _limit = _pageSize;
+  late var _bookings = _watchBookings();
+
+  Stream<List<ServiceRow>> _watchBookings() =>
+      SupabaseServices.bookings(provider: _provider, limit: _limit + 1);
+
+  void _reload() => setState(() => _bookings = _watchBookings());
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -43,7 +50,8 @@ class _SupabaseServiceBookingsScreenState
             selected: {_provider},
             onSelectionChanged: (selection) => setState(() {
               _provider = selection.single;
-              _bookings = SupabaseServices.bookings(provider: _provider);
+              _limit = _pageSize;
+              _bookings = _watchBookings();
             }),
           ),
         ),
@@ -60,15 +68,13 @@ class _SupabaseServiceBookingsScreenState
                     context,
                     'Could not load bookings.',
                     'বুকিং খোলা যায়নি।',
-                    retry: () => setState(
-                      () => _bookings = SupabaseServices.bookings(
-                        provider: _provider,
-                      ),
-                    ),
+                    retry: _reload,
                   ),
                 );
               }
-              final rows = snapshot.data ?? [];
+              final results = snapshot.data ?? [];
+              final hasMore = results.length > _limit;
+              final rows = results.take(_limit).toList(growable: false);
               if (rows.isEmpty) {
                 return Center(
                   child: serviceMessage(
@@ -78,26 +84,43 @@ class _SupabaseServiceBookingsScreenState
                   ),
                 );
               }
-              return ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: rows.length,
-                itemBuilder: (context, index) {
-                  final row = rows[index];
-                  return GriyoSurface(
-                    padding: EdgeInsets.zero,
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
-                      leading: const Icon(Icons.event_note_outlined),
-                      title: Text(row['service_title'] as String),
-                      subtitle: Text(serviceStatus(context, row['status'])),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => openServicePage(
-                        context,
-                        SupabaseServiceBookingDetails(id: row['id'] as String),
+              return RefreshIndicator(
+                onRefresh: () async => _reload(),
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: rows.length + (hasMore ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == rows.length) {
+                      return Center(
+                        child: TextButton(
+                          onPressed: () => setState(() {
+                            _limit += _pageSize;
+                            _bookings = _watchBookings();
+                          }),
+                          child: Text(context.tr('Load more', 'আরও দেখুন')),
+                        ),
+                      );
+                    }
+                    final row = rows[index];
+                    return GriyoSurface(
+                      padding: EdgeInsets.zero,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: const Icon(Icons.event_note_outlined),
+                        title: Text(row['service_title'] as String),
+                        subtitle: Text(serviceStatus(context, row['status'])),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => openServicePage(
+                          context,
+                          SupabaseServiceBookingDetails(
+                            id: row['id'] as String,
+                          ),
+                        ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               );
             },
           ),
