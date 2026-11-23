@@ -301,8 +301,8 @@ class _AddPostScreenState extends State<AddPostScreen> {
 
     try {
       final files = await _picker.pickMultiImage(
-        imageQuality: 88,
-        maxWidth: 2560,
+        imageQuality: 80,
+        maxWidth: 1600,
         maxHeight: 2560,
         limit: remaining,
       );
@@ -696,16 +696,6 @@ class _AddPostScreenState extends State<AddPostScreen> {
     return value.isEmpty ? null : value;
   }
 
-  Future<String> _uploadPhoto(String source) async {
-    if (isRemoteListingMedia(source)) return source;
-    final cached = _uploadedImages[source];
-    if (cached != null) return cached;
-    final url = await CloudinaryService.uploadImage(source);
-    if (url == null) throw StateError('Photo upload failed');
-    _uploadedImages[source] = url;
-    return url;
-  }
-
   Future<void> _save(String ownerId, Map<String, dynamic> draft) async {
     if (_formBusy) return;
     if (AuthService.uid != ownerId) {
@@ -725,13 +715,34 @@ class _AddPostScreenState extends State<AddPostScreen> {
     try {
       final oldMedia = _map(draft['media']);
       final sources = (oldMedia['imageUrls'] as List).cast<String>();
-      final imageUrls = <String>[];
-      for (var index = 0; index < sources.length; index += 3) {
-        imageUrls.addAll(
-          await Future.wait(sources.skip(index).take(3).map(_uploadPhoto)),
-        );
-      }
+      final pending = sources.toSet().where(
+        (source) =>
+            !isRemoteListingMedia(source) &&
+            !_uploadedImages.containsKey(source),
+      );
+      final batch = await CloudinaryService.uploadMultipleImagesDetailed(
+        pending.toList(),
+      );
+      _uploadedImages.addAll(batch.uploadedByPath);
       if (!mounted) return;
+      if (batch.hasFailures) {
+        final count = batch.failedPaths.length;
+        _message(
+          context.tr(
+            'Could not upload $count photos. Your draft is still here.',
+            '$countটি ছবি আপলোড হয়নি। আপনার খসড়া ফর্মে আছে।',
+          ),
+          action: SnackBarAction(
+            label: context.tr('Retry failed photos', 'ছবি আবার পাঠান'),
+            onPressed: _preview,
+          ),
+        );
+        return;
+      }
+      final imageUrls = [
+        for (final source in sources)
+          isRemoteListingMedia(source) ? source : _uploadedImages[source]!,
+      ];
       final sourceVideo = oldMedia['videoUrl'] as String?;
       var videoUrl = sourceVideo;
       if (sourceVideo != null && !isRemoteListingMedia(sourceVideo)) {
@@ -814,13 +825,17 @@ class _AddPostScreenState extends State<AddPostScreen> {
     }
   }
 
-  void _message(String value) {
+  void _message(String value, {SnackBarAction? action}) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(content: Text(value), behavior: SnackBarBehavior.floating),
+        SnackBar(
+          content: Text(value),
+          behavior: SnackBarBehavior.floating,
+          action: action,
+        ),
       );
   }
 

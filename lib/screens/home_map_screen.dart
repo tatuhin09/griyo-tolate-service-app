@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../services/cloudinary_service.dart';
 import '../core/backend/native_supabase_auth.dart';
 import '../core/localization/app_language.dart';
 import '../core/maps/listing_pins.dart';
@@ -891,7 +892,8 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                 ),
               )
             : Image.network(
-                url,
+                CloudinaryService.optimizedUrl(url, width: 300),
+                cacheWidth: 300,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) {
                   return Container(
@@ -1129,7 +1131,8 @@ class _FlatSelectionSheet extends StatelessWidget {
                 child: const Icon(Icons.home_work_outlined),
               )
             : Image.network(
-                url,
+                CloudinaryService.optimizedUrl(url, width: 300),
+                cacheWidth: 300,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) {
                   return Container(

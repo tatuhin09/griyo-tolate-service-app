@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/localization/app_language.dart';
 import '../models/listing_cover_frame.dart';
 import '../theme/app_colors.dart';
+import '../services/cloudinary_service.dart';
 
 bool isRemoteListingMedia(String source) {
   final uri = Uri.tryParse(source);
@@ -48,7 +49,9 @@ class ListingImage extends StatelessWidget {
       image: ResizeImage.resizeIfNeeded(
         cacheWidth,
         null,
-        listingImageProvider(source),
+        listingImageProvider(
+          CloudinaryService.optimizedUrl(source, width: cacheWidth),
+        ),
       ),
       fit: frame == null ? fit : BoxFit.fill,
       errorBuilder: (_, _, _) => unavailable,
@@ -172,6 +175,7 @@ class _ListingPhotoGalleryState extends State<ListingPhotoGallery> {
               child: Center(
                 child: ListingImage(
                   source: widget.images[index],
+                  cacheWidth: 1080,
                   fit: BoxFit.contain,
                   allowLocal: widget.allowLocal,
                 ),
