@@ -307,8 +307,9 @@ IconData _categoryIcon(String id) {
   if (has('paint')) return Icons.format_paint_rounded;
   if (has('clean')) return Icons.cleaning_services_rounded;
   if (has('pest')) return Icons.pest_control_rounded;
-  if (has('shift') || has('mov') || has('transport'))
+  if (has('shift') || has('mov') || has('transport')) {
     return Icons.local_shipping_outlined;
+  }
   if (has('salon') || has('beauty')) return Icons.content_cut_rounded;
   if (has('cook') || has('chef')) return Icons.soup_kitchen_outlined;
   if (has('repair')) return Icons.build_rounded;
