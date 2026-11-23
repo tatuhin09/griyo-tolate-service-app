@@ -1,373 +1,708 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+
+import '../core/backend/native_supabase_auth.dart';
+import '../core/localization/app_language.dart';
+import '../core/maps/listing_pins.dart';
+import '../models/listing_cover_frame.dart';
 import '../models/tolet_post.dart';
+import '../services/auth_service.dart';
+import '../services/message_service.dart';
+import '../services/report_service.dart';
+import '../widgets/content_report.dart';
 import '../theme/app_colors.dart';
+import '../widgets/listing_images.dart';
+import 'listing_video_screen.dart';
+import 'message_screen.dart';
+import 'supabase_chat_screen.dart';
 import 'post_map_screen.dart';
+import 'profile_screen.dart';
 
 class DetailsScreen extends StatefulWidget {
+  const DetailsScreen({
+    super.key,
+    required this.post,
+    this.isPreview = false,
+    this.editingPreview = false,
+  });
+
   final ToLetPost post;
-  const DetailsScreen({super.key, required this.post});
+  final bool isPreview;
+  final bool editingPreview;
 
   @override
   State<DetailsScreen> createState() => _DetailsScreenState();
 }
 
 class _DetailsScreenState extends State<DetailsScreen> {
-  int _currentImageIndex = 0;
-  final PageController _pageController = PageController();
+  int _imageIndex = 0;
+  bool _openingChat = false;
+
+  ToLetPost get _post => widget.post;
+  bool get _canContact =>
+      !widget.isPreview &&
+      _post.isAvailable &&
+      ToLetPost.isSearchableStatus(_post.status) &&
+      (AuthService.uid == null || AuthService.uid != _post.ownerId);
 
   @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
+  void didUpdateWidget(covariant DetailsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.post.id != _post.id) _imageIndex = 0;
   }
 
-  Future<void> _callOwner(BuildContext context) async {
-    final number = widget.post.contactNumber;
-    if (number == null || number.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('কোনো মোবাইল নাম্বার দেওয়া নেই')),
-      );
-      return;
+  void _showError(String en, String bn) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.tr(en, bn))));
+  }
+
+  Future<void> _callOwner() async {
+    if (!_canContact || !_post.acceptsCalls) return;
+    try {
+      if (await launchUrl(
+        Uri(scheme: 'tel', path: _post.contactNumber!.trim()),
+      )) {
+        return;
+      }
+    } catch (_) {
+      // Fall through when the device has no dialer.
     }
-    final uri = Uri(scheme: 'tel', path: number);
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri);
-    } else if (context.mounted) {
-      ScaffoldMessenger.of(
+    _showError('Could not open the dialer.', 'ফোনের ডায়ালার খোলা যায়নি।');
+  }
+
+  Future<void> _messageOwner() async {
+    if (_openingChat || !_canContact || !_post.acceptsChat) return;
+    setState(() => _openingChat = true);
+    try {
+      final post = _post;
+      if (NativeSupabaseAuth.enabled) {
+        await openGriyoChat(context, 'property', post.id);
+        return;
+      }
+      final conversationId = await MessageService.createConversation(
+        otherUserId: post.ownerId!,
+        postId: post.id,
+        postTitle: post.title,
+        postImage: post.imageUrls.firstOrNull,
+        postLocation: post.location,
+        postPrice: post.price,
+        type: 'property',
+      );
+      if (!mounted) return;
+      await Navigator.push<void>(
         context,
-      ).showSnackBar(const SnackBar(content: Text('কল করা যাচ্ছে না')));
+        MaterialPageRoute(
+          builder: (_) =>
+              ChatScreen(conversationId: conversationId, title: post.title),
+        ),
+      );
+    } catch (_) {
+      _showError('Could not start a chat.', 'চ্যাট শুরু করা যায়নি।');
+    } finally {
+      if (mounted) setState(() => _openingChat = false);
     }
   }
+
+  void _openMap() {
+    final post = _post;
+    if (!post.hasLocation) return;
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostMapScreen(
+          latitude: post.latitude!,
+          longitude: post.longitude!,
+          title: post.title,
+          rentLabel: listingRentLabel(post.price) ?? post.price,
+          pinKind: listingPinKind(post),
+          location: post.location,
+          imageUrl: post.imageUrls.firstOrNull,
+        ),
+      ),
+    );
+  }
+
+  String _rentPeriod(BuildContext context) =>
+      switch (_post.rentPeriod.trim().toLowerCase()) {
+        'monthly' ||
+        'month' ||
+        'per month' ||
+        'মাসিক' ||
+        'মাস' => context.tr('per month', 'প্রতি মাসে'),
+        'weekly' ||
+        'week' ||
+        'per week' ||
+        'সাপ্তাহিক' ||
+        'সপ্তাহ' => context.tr('per week', 'প্রতি সপ্তাহে'),
+        'daily' ||
+        'day' ||
+        'per day' ||
+        'দৈনিক' ||
+        'দিন' => context.tr('per day', 'প্রতি দিনে'),
+        _ => _post.rentPeriod,
+      };
+
+  String _availability(BuildContext context) {
+    final post = _post;
+    if (!post.isAvailable || !ToLetPost.isSearchableStatus(post.status)) {
+      return context.tr('Currently unavailable', 'এখন ভাড়ার জন্য খালি নেই');
+    }
+    if (post.availableNow == true) {
+      return context.tr('Available now', 'এখন খালি');
+    }
+    final from = post.availableFrom;
+    if (from != null) {
+      final date =
+          DateTime.tryParse(from) ??
+          DateFormat('dd/MM/yyyy').tryParseStrict(from);
+      final label = date == null
+          ? from
+          : MaterialLocalizations.of(context).formatMediumDate(date);
+      return context.tr('Available from $label', '$label থেকে খালি');
+    }
+    return context.tr('Ask about availability', 'কবে খালি হবে, জেনে নিন');
+  }
+
+  String _tenantLabel(BuildContext context, String value) =>
+      switch (value.trim().toLowerCase()) {
+        'family' => context.tr('Family', 'ফ্যামিলি'),
+        'bachelor' => context.tr('Bachelor', 'ব্যাচেলর'),
+        'students' || 'student' => context.tr('Students', 'শিক্ষার্থী'),
+        'couple' => context.tr('Couple', 'দম্পতি'),
+        'any' => context.tr('Any tenant', 'সবার জন্য'),
+        _ => value,
+      };
 
   @override
   Widget build(BuildContext context) {
-    final post = widget.post;
-    final images = post.imageUrls;
+    final post = _post;
+    final theme = Theme.of(context);
+    final call = _canContact && post.acceptsCalls;
+    final chat = _canContact && post.acceptsChat;
+    final numericRent = listingRentLabel(post.price);
+    final chargeFormat = NumberFormat.decimalPattern('en');
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
-            expandedHeight: 260,
             pinned: true,
-            backgroundColor: AppColors.primary,
+            expandedHeight:
+                MediaQuery.sizeOf(context).width.clamp(0, 510) /
+                ListingCoverFrame.aspectRatio,
+            backgroundColor: AppColors.textDark,
             foregroundColor: Colors.white,
-            elevation: 0,
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (images.isEmpty)
-                    Container(
-                      color: const Color(0xFFE2E8F0),
-                      child: Center(
-                        child: Icon(
-                          Icons.home_work_outlined,
-                          size: 80,
-                          color: AppColors.primary.withValues(alpha: 0.4),
-                        ),
-                      ),
-                    )
-                  else ...[
-                    PageView.builder(
-                      controller: _pageController,
-                      itemCount: images.length,
-                      onPageChanged: (index) =>
-                          setState(() => _currentImageIndex = index),
-                      itemBuilder: (context, index) {
-                        return Image.network(
-                          images[index],
-                          fit: BoxFit.cover,
-                          loadingBuilder: (context, child, progress) {
-                            if (progress == null) return child;
-                            return Container(
-                              color: const Color(0xFFE2E8F0),
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            );
-                          },
-                          errorBuilder: (context, error, stackTrace) =>
-                              Container(
-                                color: const Color(0xFFE2E8F0),
-                                child: Center(
-                                  child: Icon(
-                                    Icons.broken_image_outlined,
-                                    size: 60,
-                                    color: AppColors.primary.withValues(
-                                      alpha: 0.4,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                        );
-                      },
+            title: widget.isPreview
+                ? Text(context.tr('Preview', 'প্রিভিউ'))
+                : null,
+            actions: [
+              if (!widget.isPreview &&
+                  (!NativeSupabaseAuth.enabled || post.isAvailable) &&
+                  (post.ownerId?.isNotEmpty ?? false) &&
+                  AuthService.uid != post.ownerId)
+                IconButton(
+                  tooltip: context.tr('Report post', 'পোস্ট রিপোর্ট করুন'),
+                  icon: const Icon(Icons.flag_outlined),
+                  onPressed: () => showContentReport(
+                    context,
+                    target: ReportTarget.property,
+                    targetId: post.id,
+                  ),
+                ),
+            ],
+            flexibleSpace: FlexibleSpaceBar(background: _gallery(context)),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+            sliver: SliverList.list(
+              children: [
+                Text(
+                  post.category,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(post.title, style: theme.textTheme.headlineSmall),
+                const SizedBox(height: 8),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      color: AppColors.primary,
+                      size: 19,
                     ),
-                    if (images.length > 1)
-                      Positioned(
-                        bottom: 16,
-                        left: 0,
-                        right: 0,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: List.generate(images.length, (index) {
-                            final isActive = index == _currentImageIndex;
-                            return AnimatedContainer(
-                              duration: const Duration(milliseconds: 200),
-                              margin: const EdgeInsets.symmetric(horizontal: 3),
-                              width: isActive ? 20 : 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                color: isActive ? Colors.white : Colors.white54,
-                                borderRadius: BorderRadius.circular(3),
-                              ),
-                            );
-                          }),
-                        ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        post.location,
+                        style: theme.textTheme.bodyMedium,
                       ),
+                    ),
                   ],
-                  Positioned(
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    child: Container(
-                      height: 80,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.35),
-                            Colors.transparent,
+                ),
+                const SizedBox(height: 16),
+                _DetailsPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr('Rent', 'ভাড়া'),
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 7,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            numericRent ??
+                                (post.price == 'Ask for price'
+                                    ? context.tr(
+                                        'Ask for rent',
+                                        'ভাড়া জানতে চান',
+                                      )
+                                    : post.price),
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              color: AppColors.primaryDark,
+                            ),
+                          ),
+                          if (numericRent != null)
+                            Text(
+                              _rentPeriod(context),
+                              style: theme.textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                      if (post.advance != null ||
+                          post.serviceCharge != null) ...[
+                        const SizedBox(height: 12),
+                        const Divider(height: 1),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 18,
+                          runSpacing: 8,
+                          children: [
+                            if (post.advance != null)
+                              Text(
+                                context.tr(
+                                  'Advance: ৳${chargeFormat.format(post.advance)}',
+                                  'অগ্রিম ৳${chargeFormat.format(post.advance)}',
+                                ),
+                              ),
+                            if (post.serviceCharge != null)
+                              Text(
+                                context.tr(
+                                  'Service charge: ৳${chargeFormat.format(post.serviceCharge)}',
+                                  'সার্ভিস চার্জ ৳${chargeFormat.format(post.serviceCharge)}',
+                                ),
+                              ),
                           ],
                         ),
+                      ],
+                      const SizedBox(height: 12),
+                      Text(
+                        _availability(context),
+                        style: theme.textTheme.labelLarge,
                       ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                _DetailsPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr('At a glance', 'এক নজরে'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          if (post.bedrooms != null && post.bedrooms! > 0)
+                            _fact(
+                              Icons.bed_outlined,
+                              context.tr(
+                                '${post.bedrooms} bedrooms',
+                                '${post.bedrooms} বেডরুম',
+                              ),
+                            ),
+                          if (post.bathrooms != null && post.bathrooms! > 0)
+                            _fact(
+                              Icons.bathtub_outlined,
+                              context.tr(
+                                '${post.bathrooms} bathrooms',
+                                '${post.bathrooms} বাথরুম',
+                              ),
+                            ),
+                          if (post.areaSqft != null &&
+                              post.areaSqft!.isFinite &&
+                              post.areaSqft! > 0)
+                            _fact(
+                              Icons.square_foot_rounded,
+                              '${chargeFormat.format(post.areaSqft)} ${post.areaUnit ?? context.tr('sq ft', 'বর্গফুট')}',
+                            ),
+                          if (post.floorNumber != null)
+                            _fact(
+                              Icons.stairs_outlined,
+                              context.tr(
+                                'Floor ${post.floorNumber}',
+                                'তলা ${post.floorNumber}',
+                              ),
+                            ),
+                          if (post.unitNumber != null)
+                            _fact(
+                              Icons.door_front_door_outlined,
+                              context.tr(
+                                'Unit ${post.unitNumber}',
+                                'ইউনিট ${post.unitNumber}',
+                              ),
+                            ),
+                          if (post.parkingSpaces != null &&
+                              post.parkingSpaces! > 0)
+                            _fact(
+                              Icons.local_parking_outlined,
+                              context.tr(
+                                '${post.parkingSpaces} parking spaces',
+                                '${post.parkingSpaces}টি পার্কিং',
+                              ),
+                            ),
+                          if (post.balconies != null && post.balconies! > 0)
+                            _fact(
+                              Icons.balcony_outlined,
+                              context.tr(
+                                '${post.balconies} balconies',
+                                '${post.balconies}টি বারান্দা',
+                              ),
+                            ),
+                          if (post.furnishing != null)
+                            _fact(Icons.chair_outlined, post.furnishing!),
+                          if (post.audience != null)
+                            _fact(
+                              Icons.groups_outlined,
+                              _tenantLabel(context, post.audience!),
+                            ),
+                          if (post.bedrooms == null &&
+                              post.bathrooms == null &&
+                              post.areaSqft == null &&
+                              post.audience == null)
+                            Text(post.category),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (post.videoUrl case final video?) ...[
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: () => Navigator.push<void>(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ListingVideoScreen(
+                          source: video,
+                          allowLocal: widget.isPreview,
+                        ),
+                      ),
+                    ),
+                    icon: const Icon(Icons.play_circle_outline_rounded),
+                    label: Text(
+                      context.tr('Watch video tour', 'বাসার ভিডিও দেখুন'),
                     ),
                   ),
                 ],
+                if (post.amenities.isNotEmpty || post.features.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    context.tr('Features and amenities', 'বৈশিষ্ট্য ও সুবিধা'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final item in {...post.amenities, ...post.features})
+                        Chip(label: Text(item)),
+                    ],
+                  ),
+                ],
+                if (post.propertyRules.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    context.tr('Property rules', 'বাসার নিয়ম'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final rule in post.propertyRules)
+                        Chip(label: Text(rule)),
+                    ],
+                  ),
+                ],
+                if (post.description?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    context.tr('About this property', 'বাসার বিস্তারিত'),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 7),
+                  Text(post.description!, style: theme.textTheme.bodyLarge),
+                ],
+                const SizedBox(height: 18),
+                _DetailsPanel(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr('Location', 'লোকেশন'),
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      Text(post.location, style: theme.textTheme.bodyMedium),
+                      if (post.hasLocation) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _openMap,
+                          icon: const Icon(Icons.map_outlined),
+                          label: Text(
+                            context.tr(
+                              'View on Barikoi',
+                              'Barikoi ম্যাপে দেখুন',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                if (post.ownerId?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: 16),
+                  _DetailsPanel(
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: CircleAvatar(
+                        foregroundImage:
+                            post.ownerPhotoUrl?.trim().isNotEmpty == true
+                            ? NetworkImage(post.ownerPhotoUrl!)
+                            : null,
+                        onForegroundImageError:
+                            post.ownerPhotoUrl?.trim().isNotEmpty == true
+                            ? (_, _) {}
+                            : null,
+                        child: const Icon(Icons.person_outline),
+                      ),
+                      title: Text(
+                        post.ownerName?.trim().isNotEmpty == true
+                            ? post.ownerName!
+                            : 'Griyo User',
+                      ),
+                      subtitle: Text(context.tr('Listed by', 'পোস্ট করেছেন')),
+                      trailing: NativeSupabaseAuth.enabled
+                          ? null
+                          : const Icon(Icons.chevron_right),
+                      onTap: widget.isPreview || NativeSupabaseAuth.enabled
+                          ? null
+                          : () => Navigator.push<void>(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    ProfileScreen(userId: post.ownerId),
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+      bottomNavigationBar: widget.isPreview
+          ? _previewBar(context)
+          : call || chat
+          ? _contactBar(context, call, chat)
+          : null,
+    );
+  }
+
+  Widget _fact(IconData icon, String label) => Chip(
+    avatar: Icon(icon, size: 18, color: AppColors.primaryDark),
+    label: Text(label),
+    backgroundColor: AppColors.primarySoft,
+    side: BorderSide.none,
+  );
+
+  Widget _gallery(BuildContext context) {
+    final images = _post.imageUrls;
+    if (images.isEmpty) {
+      return const ColoredBox(
+        color: AppColors.primaryLight,
+        child: Center(
+          child: Icon(
+            Icons.home_work_outlined,
+            color: AppColors.primary,
+            size: 58,
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ColoredBox(
+          color: AppColors.textDark,
+          child: PageView.builder(
+            key: ValueKey(_post.id),
+            itemCount: images.length,
+            onPageChanged: (index) => setState(() => _imageIndex = index),
+            itemBuilder: (_, index) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _openGallery(index),
+              child: ListingImage(
+                source: images[index],
+                frame: index == 0 ? _post.coverFrame : null,
+                allowLocal: widget.isPreview,
+                fit: index == 0 && _post.coverFrame == null
+                    ? BoxFit.cover
+                    : BoxFit.contain,
               ),
             ),
           ),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          post.title,
-                          style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.textDark,
-                          ),
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: post.isAvailable
-                              ? const Color(0xFF10B981)
-                              : const Color(0xFFEF4444),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Text(
-                          post.isAvailable ? 'খালি আছে' : 'বুক হয়ে গেছে',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.location_on_rounded,
-                        size: 18,
-                        color: Color(0xFF2563EB),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          post.location,
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 15,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.05),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        RichText(
-                          text: TextSpan(
-                            text: '৳ ',
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.accent,
-                            ),
-                            children: [
-                              TextSpan(
-                                text: post.price,
-                                style: const TextStyle(
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.accent,
-                                ),
-                              ),
-                              const TextSpan(
-                                text: ' / মাস',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.chipBg,
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            post.category,
-                            style: const TextStyle(
-                              color: AppColors.chipText,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  const Text(
-                    'বিস্তারিত',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textDark,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    post.description?.isNotEmpty == true
-                        ? post.description!
-                        : 'বাড়িওয়ালা কোনো অতিরিক্ত বিবরণ দেননি।',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: AppColors.textMuted,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 100),
-                ],
+        ),
+        const Positioned(
+          left: 0,
+          right: 0,
+          top: 0,
+          height: 96,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x88000000), Colors.transparent],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          right: 12,
+          bottom: 10,
+          child: FilledButton.tonalIcon(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xBD17142A),
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () =>
+                _openGallery(_imageIndex.clamp(0, images.length - 1)),
+            icon: const Icon(Icons.fullscreen),
+            label: Text('${_imageIndex + 1} / ${images.length}'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _openGallery(int index) => Navigator.push<void>(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ListingPhotoGallery(
+        images: _post.imageUrls,
+        initialIndex: index,
+        allowLocal: widget.isPreview,
+      ),
+    ),
+  );
+
+  Widget _previewBar(BuildContext context) => Material(
+    color: AppColors.surface,
+    child: SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Row(
+        children: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.tr('Back to form', 'ফর্মে ফিরুন')),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(
+                widget.editingPreview
+                    ? context.tr('Save changes', 'পরিবর্তন সেভ করুন')
+                    : context.tr('Publish post', 'পোস্ট প্রকাশ করুন'),
               ),
             ),
           ),
         ],
       ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16.0),
+    ),
+  );
+
+  Widget _contactBar(BuildContext context, bool call, bool chat) {
+    return Material(
+      color: AppColors.surface,
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 10),
         child: Row(
           children: [
-            Expanded(
-              child: SizedBox(
-                height: 52,
+            if (chat)
+              Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: post.latitude != null && post.longitude != null
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => PostMapScreen(
-                                latitude: post.latitude!,
-                                longitude: post.longitude!,
-                                title: post.title,
-                                rentLabel: '৳ ${post.price}/মাস',
-                              ),
-                            ),
-                          );
-                        }
-                      : null,
-                  style: OutlinedButton.styleFrom(
-                    side: BorderSide(
-                      color: post.latitude != null && post.longitude != null
-                          ? AppColors.primary
-                          : Colors.grey.shade300,
-                      width: 1.5,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.map_outlined),
-                  label: const Text('মানচিত্র'),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: SizedBox(
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: () => _callOwner(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.call, color: Colors.white),
-                  label: const Text(
-                    'কল করুন',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  onPressed: _openingChat ? null : _messageOwner,
+                  icon: const Icon(Icons.chat_bubble_outline_rounded),
+                  label: Text(
+                    _openingChat
+                        ? context.tr('Opening…', 'খুলছে…')
+                        : 'Griyo Chat',
                   ),
                 ),
               ),
-            ),
+            if (chat && call) const SizedBox(width: 10),
+            if (call)
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _callOwner,
+                  icon: const Icon(Icons.call_outlined),
+                  label: Text(context.tr('Call', 'কল করুন')),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
+}
+
+class _DetailsPanel extends StatelessWidget {
+  const _DetailsPanel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.surface,
+    shape: RoundedRectangleBorder(
+      side: const BorderSide(color: AppColors.border),
+      borderRadius: BorderRadius.circular(18),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(padding: const EdgeInsets.all(16), child: child),
+  );
 }

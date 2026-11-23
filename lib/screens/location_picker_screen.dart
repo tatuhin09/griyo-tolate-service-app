@@ -1,170 +1,201 @@
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:geocoding/geocoding.dart';
+import 'package:latlong2/latlong.dart';
 
-/// Owner uses this screen (opened from AddPostScreen) to pin the exact
-/// location of the house. Returns a [LocationResult] via Navigator.pop
-/// which you then save to Firestore as a GeoPoint.
-///
-/// Usage from AddPostScreen:
-///
-/// ```dart
-/// final result = await Navigator.push&lt;LocationResult&gt;(
-///   context,
-///   MaterialPageRoute(builder: (_) => const LocationPickerScreen()),
-/// );
-/// if (result != null) {
-///   setState(() {
-///     _pickedLatLng = result.latLng;
-///     _pickedAddress = result.address;
-///   });
-/// }
+import '../core/localization/app_language.dart';
+import '../core/maps/barikoi_config.dart';
+import '../core/maps/listing_pins.dart';
+import '../theme/app_colors.dart';
+import '../widgets/griyo_map_layer.dart';
+
 class LocationPickerScreen extends StatefulWidget {
-  final LatLng? initialLocation;
+  const LocationPickerScreen({
+    super.key,
+    this.initialLocation,
+    this.initialAddress = '',
+    this.choosingSearchArea = false,
+    this.serviceAreaHint,
+  });
 
-  const LocationPickerScreen({super.key, this.initialLocation});
+  final LatLng? initialLocation;
+  final String initialAddress;
+  final bool choosingSearchArea;
+  final String? serviceAreaHint;
 
   @override
   State<LocationPickerScreen> createState() => _LocationPickerScreenState();
 }
 
 class LocationResult {
+  const LocationResult(this.latLng, this.address);
+
   final LatLng latLng;
-  final String address;
-  LocationResult(this.latLng, this.address);
+  final String? address;
 }
 
 class _LocationPickerScreenState extends State<LocationPickerScreen> {
-  GoogleMapController? _mapController;
-  LatLng _pickedLocation = const LatLng(23.8103, 90.4125); // Dhaka default
-  String _address = 'ম্যাপ সরিয়ে লোকেশন সিলেক্ট করুন';
-  bool _loading = false;
+  static const _dhaka = LatLng(23.8103, 90.4125);
 
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialLocation != null) {
-      _pickedLocation = widget.initialLocation!;
-      _reverseGeocode(_pickedLocation);
-    } else {
-      _goToCurrentLocation();
-    }
-  }
+  final _mapController = GriyoMapController();
+  late LatLng? _pickedPoint = widget.initialLocation;
+  LatLng? _viewCenter;
+  bool _locating = false;
+  bool _confirming = false;
+  bool _mapReady = false;
+  int _selection = 0;
 
-  Future<void> _goToCurrentLocation() async {
+  Future<void> _locate() async {
+    if (_locating || _confirming) return;
+    final selection = _selection;
+    setState(() => _locating = true);
     try {
-      final serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      if (!serviceEnabled) return;
-
-      LocationPermission permission = await Geolocator.checkPermission();
+      var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return;
       }
-      if (permission == LocationPermission.deniedForever) return;
-
-      final pos = await Geolocator.getCurrentPosition();
-      final current = LatLng(pos.latitude, pos.longitude);
-      setState(() => _pickedLocation = current);
-      _mapController?.animateCamera(CameraUpdate.newLatLngZoom(current, 16));
-      _reverseGeocode(current);
-    } catch (_) {
-      // location off / permission denied — keep the default Dhaka pin
-    }
-  }
-
-  Future<void> _reverseGeocode(LatLng point) async {
-    setState(() => _loading = true);
-    try {
-      final placemarks =
-          await placemarkFromCoordinates(point.latitude, point.longitude);
-      if (placemarks.isNotEmpty) {
-        final p = placemarks.first;
-        final parts = [p.subLocality, p.locality, p.administrativeArea]
-            .where((e) => e != null && e.isNotEmpty)
-            .join(', ');
-        setState(() => _address = parts.isEmpty ? 'ঠিকানা পাওয়া যায়নি' : parts);
+      if (permission != LocationPermission.always &&
+          permission != LocationPermission.whileInUse) {
+        throw StateError('Location unavailable');
       }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      if (!mounted || selection != _selection || _confirming) return;
+      final location = LatLng(position.latitude, position.longitude);
+      _viewCenter = location;
+      if (widget.serviceAreaHint != null) _pickedPoint = location;
+      _mapController.move(location, 18);
     } catch (_) {
-      setState(() => _address = 'ঠিকানা পাওয়া যায়নি');
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Current location is unavailable. You can still choose a place on the map.',
+              'বর্তমান অবস্থান পাওয়া যায়নি। ম্যাপে ট্যাপ করে জায়গা বেছে নিন।',
+            ),
+          ),
+        ),
+      );
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() => _locating = false);
     }
   }
 
-  void _onCameraMove(CameraPosition position) {
-    _pickedLocation = position.target;
-  }
-
-  void _onCameraIdle() {
-    _reverseGeocode(_pickedLocation);
+  Future<void> _confirmLocation() async {
+    final point = _pickedPoint;
+    if (!_mapReady || point == null || _confirming) return;
+    setState(() => _confirming = true);
+    final oldAddress = widget.initialAddress.trim();
+    final address = widget.choosingSearchArea
+        ? null
+        : point == widget.initialLocation && oldAddress.isNotEmpty
+        ? oldAddress
+        : await BarikoiConfig.addressFor(point);
+    if (mounted) Navigator.pop(context, LocationResult(point, address));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('লোকেশন পিন করুন')),
-      body: Stack(
-        alignment: Alignment.center,
-        children: [
-          GoogleMap(
-            initialCameraPosition:
-                CameraPosition(target: _pickedLocation, zoom: 15),
-            onMapCreated: (c) => _mapController = c,
-            onCameraMove: _onCameraMove,
-            onCameraIdle: _onCameraIdle,
-            myLocationEnabled: true,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: false,
+    final point = _pickedPoint;
+    return PopScope(
+      canPop: !_confirming,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(
+            widget.choosingSearchArea
+                ? context.tr('Choose a preferred area', 'পছন্দের এলাকা বাছুন')
+                : context.tr('Set the property pin', 'বাসার পিন বসান'),
           ),
-          // Fixed pin in the center of the screen — the map moves
-          // underneath it, so wherever the pin points is the picked spot.
-          const IgnorePointer(
-            child: Icon(Icons.location_pin, size: 46, color: Colors.red),
-          ),
-          Positioned(
-            bottom: 100,
-            left: 16,
-            right: 16,
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  _loading ? 'ঠিকানা খোঁজা হচ্ছে...' : _address,
-                  textAlign: TextAlign.center,
-                ),
+          actions: [
+            IconButton(
+              tooltip: widget.serviceAreaHint == null
+                  ? context.tr('Center on my location', 'আমার অবস্থানে যান')
+                  : context.tr('Use my location', 'আমার অবস্থান ব্যবহার করুন'),
+              icon: const Icon(Icons.my_location_rounded),
+              onPressed: _locating || _confirming ? null : _locate,
+            ),
+          ],
+        ),
+        body: GriyoMapView(
+          controller: _mapController,
+          initialCenter: _viewCenter ?? point ?? _dhaka,
+          initialZoom: point == null ? 15 : 18,
+          pins: [
+            if (point != null)
+              GriyoMapPin(point: point, kind: ListingPinKind.picker),
+          ],
+          onReadinessChanged: (ready) {
+            setState(() => _mapReady = ready);
+            final center = _viewCenter;
+            if (ready && center != null) _mapController.move(center, 18);
+          },
+          onTap: (point) {
+            if (_confirming) return;
+            setState(() {
+              _selection++;
+              _pickedPoint = point;
+            });
+          },
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Material(
+            color: AppColors.surface,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    widget.serviceAreaHint ??
+                        (widget.choosingSearchArea
+                            ? context.tr(
+                                'Tap the area where you want a home. Only an approximate area is saved.',
+                                'যেখানে বাসা চান সেখানে ট্যাপ করুন। শুধু আনুমানিক এলাকা সেভ হবে।',
+                              )
+                            : point == null
+                            ? context.tr(
+                                'Zoom in and tap the building or entrance.',
+                                'জুম করে ভবন বা প্রবেশপথের ওপর ট্যাপ করুন।',
+                              )
+                            : context.tr(
+                                'Check that the tip of the pin touches the building.',
+                                'পিনের ডগা ভবনের ওপর আছে কি না দেখুন।',
+                              )),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  FilledButton(
+                    onPressed: !_mapReady || point == null || _confirming
+                        ? null
+                        : _confirmLocation,
+                    child: _confirming
+                        ? const SizedBox.square(
+                            dimension: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            widget.choosingSearchArea
+                                ? context.tr(
+                                    'Confirm area',
+                                    'এলাকা নিশ্চিত করুন',
+                                  )
+                                : context.tr(
+                                    'Confirm this pin',
+                                    'এই পিনটি নিশ্চিত করুন',
+                                  ),
+                          ),
+                  ),
+                ],
               ),
             ),
           ),
-          Positioned(
-            bottom: 16,
-            right: 16,
-            child: FloatingActionButton(
-              heroTag: 'myLocationBtn',
-              mini: true,
-              onPressed: _goToCurrentLocation,
-              child: const Icon(Icons.my_location),
-            ),
-          ),
-          Positioned(
-            bottom: 16,
-            left: 16,
-            right: 80,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.pop(
-                  context,
-                  LocationResult(_pickedLocation, _address),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: const Text('এই লোকেশন কনফার্ম করুন'),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

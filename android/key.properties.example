@@ -1,0 +1,6 @@
+# Copy to android/key.properties locally. Never commit the completed file.
+# Paths may be absolute, or relative to the android directory.
+storeFile=/absolute/path/to/griyo-upload.jks
+storePassword=
+keyAlias=griyo-upload
+keyPassword=

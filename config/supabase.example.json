@@ -1,0 +1,7 @@
+{
+  "GRIYO_SUPABASE_ENABLED": "false",
+  "GRIYO_PROPERTY_BACKEND": "firebase",
+  "SUPABASE_URL": "",
+  "SUPABASE_PUBLISHABLE_KEY": "",
+  "GRIYO_AUTH_BACKEND": "firebase"
+}

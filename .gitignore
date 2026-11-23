@@ -47,3 +47,26 @@ app.*.map.json
 .env
 .env.*
 !.env.example
+
+# Local public environment selection (never store server secrets in Flutter).
+config/*.local.json
+android/release.properties
+**/*.jks
+**/*.keystore
+**/key.properties
+.step1-backups/
+.superpowers/
+
+# Local credentials and build output
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase_options.dart
+**/local.properties
+**/*.pem
+**/*.p12
+**/*.p8
+/android/build/
+/supabase/.temp/
+/functions/node_modules/
+/functions/lib/
+/admin-web/

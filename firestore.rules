@@ -1,0 +1,1323 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    function isOwner(ownerId) {
+      return signedIn() && ownerId == uid();
+    }
+
+    function changedOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function validPublicUserProfile(profile) {
+      return profile is map &&
+          profile.keys().hasOnly([
+            'uid', 'displayName', 'photoUrl', 'coverPhotoUrl', 'bio',
+            'location', 'professionalIdentity', 'isProfilePublic',
+            'showActiveListings', 'showLookingForPosts', 'showServicePosts',
+            'allowMessages', 'showFollowerCounts', 'phoneVerified',
+            'createdAt', 'updatedAt'
+          ]) &&
+          profile.get('uid', '') is string &&
+          profile.get('displayName', '') is string &&
+          profile.get('displayName', '').size() >= 2 &&
+          profile.get('displayName', '').size() <= 80 &&
+          profile.get('photoUrl', '') is string &&
+          profile.get('photoUrl', '').size() <= 2000 &&
+          profile.get('coverPhotoUrl', '') is string &&
+          profile.get('coverPhotoUrl', '').size() <= 2000 &&
+          profile.get('bio', '') is string &&
+          profile.get('bio', '').size() <= 400 &&
+          profile.get('location', '') is string &&
+          profile.get('location', '').size() <= 100 &&
+          profile.get('professionalIdentity', '') is string &&
+          profile.get('professionalIdentity', '').size() <= 60 &&
+          profile.get('isProfilePublic', true) is bool &&
+          profile.get('showActiveListings', true) is bool &&
+          profile.get('showLookingForPosts', true) is bool &&
+          profile.get('showServicePosts', true) is bool &&
+          profile.get('allowMessages', true) is bool &&
+          profile.get('showFollowerCounts', true) is bool &&
+          profile.get('phoneVerified', false) is bool &&
+          profile.get('phoneVerified', false) ==
+              (request.auth.token.get('phone_number', null) is string) &&
+          profile.get('createdAt', null) is timestamp &&
+          profile.get('updatedAt', null) == request.time;
+    }
+
+    function validPublicProviderProfile(profile) {
+      return profile is map &&
+            profile.keys().hasOnly([
+              'providerId', 'enabled', 'providerName', 'providerPhotoUrl',
+              'profileStatus', 'rating', 'reviewCount', 'completedJobs',
+              'businessName', 'professionalTitle', 'bio', 'serviceArea',
+              'serviceAreas', 'experienceYears', 'languages', 'responseTime',
+              'availableNow', 'availabilityStatus', 'emergencyService',
+              'serviceRadiusKm', 'coverPhotoUrl', 'portfolioUrls',
+              'establishedYear', 'teamSize', 'businessType',
+              'serviceGuarantee', 'warrantyDays', 'visitingCharge',
+              'minimumCharge', 'cancellationPolicy', 'createdAt', 'updatedAt',
+              'phoneVerified', 'identityVerified', 'providerVerified',
+              'backgroundChecked', 'businessVerified', 'licensed',
+              'licenseNumber'
+            ]) &&
+            profile.get('profileStatus', 'published') == 'published' &&
+            profile.get('providerId', '') is string &&
+            profile.get('providerName', '') is string &&
+            profile.get('providerName', '').size() > 0 &&
+            profile.get('providerName', '').size() <= 100 &&
+            profile.get('providerPhotoUrl', '') is string &&
+            profile.get('providerPhotoUrl', '').size() <= 2000 &&
+            profile.get('phoneVerified', false) is bool &&
+            profile.get('phoneVerified', false) ==
+                (request.auth.token.get('phone_number', null) is string) &&
+            profile.get('identityVerified', false) is bool &&
+            profile.get('providerVerified', false) is bool &&
+            profile.get('backgroundChecked', false) is bool &&
+            profile.get('businessVerified', false) is bool &&
+            profile.get('licensed', false) is bool &&
+            profile.get('licenseNumber', '') is string &&
+            profile.get('licenseNumber', '').size() <= 80 &&
+            profile.get('enabled', false) is bool &&
+            profile.get('businessName', '') is string &&
+            profile.get('businessName', '').size() <= 80 &&
+            profile.get('professionalTitle', '') is string &&
+            profile.get('professionalTitle', '').size() > 0 &&
+            profile.get('professionalTitle', '').size() <= 80 &&
+            profile.get('bio', '') is string &&
+            profile.get('bio', '').size() > 0 &&
+            profile.get('bio', '').size() <= 700 &&
+            profile.get('serviceArea', '') is string &&
+            profile.get('serviceArea', '').size() > 0 &&
+            profile.get('serviceArea', '').size() <= 100 &&
+            profile.get('serviceAreas', []) is list &&
+            profile.get('serviceAreas', []).size() <= 16 &&
+            profile.get('experienceYears', 0) is number &&
+            profile.get('experienceYears', 0) >= 0 &&
+            profile.get('experienceYears', 0) <= 80 &&
+            profile.get('languages', []) is list &&
+            profile.get('languages', []).size() <= 8 &&
+            profile.get('responseTime', '') is string &&
+            profile.get('responseTime', '').size() <= 40 &&
+            profile.get('availableNow', false) is bool &&
+            profile.get('availabilityStatus', '') is string &&
+            profile.get('availabilityStatus', '').size() <= 40 &&
+            profile.get('emergencyService', false) is bool &&
+            profile.get('serviceRadiusKm', 0) is number &&
+            profile.get('serviceRadiusKm', 0) >= 0 &&
+            profile.get('serviceRadiusKm', 0) <= 500 &&
+            profile.get('coverPhotoUrl', '') is string &&
+            profile.get('coverPhotoUrl', '').size() <= 2000 &&
+            profile.get('portfolioUrls', []) is list &&
+            profile.get('portfolioUrls', []).size() <= 8 &&
+            profile.get('establishedYear', '') is string &&
+            profile.get('establishedYear', '').size() <= 20 &&
+            profile.get('teamSize', '') is string &&
+            profile.get('teamSize', '').size() <= 40 &&
+            profile.get('businessType', '') is string &&
+            profile.get('businessType', '').size() <= 80 &&
+            profile.get('serviceGuarantee', '') is string &&
+            profile.get('serviceGuarantee', '').size() <= 180 &&
+            profile.get('warrantyDays', 0) is number &&
+            profile.get('warrantyDays', 0) >= 0 &&
+            profile.get('warrantyDays', 0) <= 3650 &&
+            profile.get('visitingCharge', '') is string &&
+            profile.get('visitingCharge', '').size() <= 40 &&
+            profile.get('minimumCharge', '') is string &&
+            profile.get('minimumCharge', '').size() <= 40 &&
+            profile.get('cancellationPolicy', '') is string &&
+            profile.get('cancellationPolicy', '').size() <= 240 &&
+            profile.get('createdAt', null) is timestamp &&
+            profile.get('updatedAt', null) == request.time;
+    }
+
+    function providerProfileEnabled(data) {
+      let explicit = data.get('providerModeEnabled', null);
+      let nested = data.get('serviceProvider', {}).get('enabled', null);
+      return explicit is bool ? explicit :
+          (nested is bool ? nested :
+            data.get('roles', []).hasAny(['service_provider']));
+    }
+
+    function providerModeEnabled(providerId) {
+      return exists(/databases/$(database)/documents/users/$(providerId)) &&
+          providerProfileEnabled(
+            get(/databases/$(database)/documents/users/$(providerId)).data
+          );
+    }
+
+    function publishedProvider(providerId) {
+      let path = /databases/$(database)/documents/provider_profiles/$(providerId);
+      return exists(path) &&
+          get(path).data.get('enabled', false) == true &&
+          get(path).data.get('profileStatus', 'published') == 'published';
+    }
+
+    function bookableService(providerId, postId) {
+      let path = /databases/$(database)/documents/service_posts/$(postId);
+      let post = get(path).data;
+      return post.providerId == providerId &&
+          post.get('status', 'active') in ['active', 'published', 'available'];
+    }
+
+    function requestParticipant(data) {
+      return signedIn() &&
+          (data.requesterId == uid() || data.providerId == uid());
+    }
+
+    function conversationParticipant(data) {
+      return signedIn() &&
+          data.participants is list &&
+          uid() in data.participants;
+    }
+
+    // ------------------------------------------------------------
+    // USER ACCOUNTS AND PRIVATE USER SUBCOLLECTIONS
+    // ------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+          request.resource.data.keys().hasOnly([
+            'uid', 'firstName', 'lastName', 'displayName', 'phone',
+            'phoneVerified', 'email', 'internalEmail', 'authMethod',
+            'photoUrl', 'status', 'createdAt', 'updatedAt'
+          ]) &&
+          request.resource.data.uid == userId &&
+          request.resource.data.get('status', 'active') == 'active' &&
+          request.resource.data.get('phoneVerified', false) ==
+              (request.auth.token.get('phone_number', null) is string) &&
+          request.resource.data.get('roles', [])
+              .hasOnly(['customer', 'service_provider']) &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.get('roles', [])
+              .hasOnly(['customer', 'service_provider']) &&
+          request.resource.data.get('activeMode', 'customer') in
+              ['customer', 'service_provider'] &&
+          request.resource.data.get('providerModeEnabled', false) is bool &&
+          request.resource.data.get('serviceProvider', {}) is map &&
+          request.resource.data.get('serviceProvider', {}).keys().hasOnly([
+            'enabled', 'updatedAt'
+          ]) &&
+          changedOnly([
+            'firstName', 'lastName', 'displayName', 'phone', 'email',
+            'internalEmail', 'photoUrl', 'updatedAt', 'passwordUpdatedAt',
+            'roles', 'providerModeEnabled', 'activeMode', 'serviceProvider'
+          ]) &&
+          (
+            request.resource.data.updatedAt == request.time ||
+            (
+              changedOnly(['serviceProvider']) &&
+              request.resource.data.serviceProvider.updatedAt == request.time
+            )
+          );
+
+      allow delete: if false;
+
+      match /saved/{savedId} {
+        allow read, create, update, delete: if isOwner(userId);
+      }
+
+      match /rental_match_notifications/{notificationId} {
+        allow read: if isOwner(userId);
+        allow update: if isOwner(userId) &&
+            changedOnly(['readAt']) &&
+            request.resource.data.readAt == request.time;
+        allow create, delete: if false;
+      }
+
+      match /chat_blocks/{peerId} {
+        allow get: if isOwner(userId) || isOwner(peerId);
+        allow list: if isOwner(userId);
+        allow create, update: if isOwner(userId) && peerId != uid() &&
+            request.resource.data.keys().hasOnly(['createdAt']) &&
+            request.resource.data.createdAt == request.time;
+        allow delete: if isOwner(userId);
+      }
+
+      match /rental_push_devices/{deviceId} {
+        allow get, delete: if isOwner(userId);
+        allow list: if false;
+        allow create, update: if isOwner(userId) &&
+            deviceId.matches('^[A-Za-z0-9_-]{22}$') &&
+            request.resource.data.keys().hasOnly([
+              'token', 'language', 'updatedAt'
+            ]) &&
+            request.resource.data.token is string &&
+            request.resource.data.token.size() > 4 &&
+            request.resource.data.token.size() <= 4096 &&
+            request.resource.data.language in ['bn', 'en'] &&
+            request.resource.data.updatedAt == request.time;
+      }
+
+      match /activity/{activityId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+            request.resource.data.get('type', '') in
+                ['search', 'view', 'category'] &&
+            request.resource.data.createdAt == request.time;
+        allow update: if false;
+      }
+    }
+
+    // ------------------------------------------------------------
+    // SAFE PUBLIC USER PROFILES
+    // Phone numbers and email addresses never belong in this document.
+    // ------------------------------------------------------------
+    match /public_profiles/{profileId} {
+      allow get: if isOwner(profileId) ||
+          (signedIn() && resource.data.get('isProfilePublic', false) == true);
+      allow list: if false;
+
+      allow create: if isOwner(profileId) &&
+          request.resource.data.uid == profileId &&
+          request.resource.data.createdAt == request.time &&
+          validPublicUserProfile(request.resource.data);
+
+      allow update: if isOwner(profileId) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          validPublicUserProfile(request.resource.data);
+
+      allow delete: if isOwner(profileId);
+    }
+
+    // ------------------------------------------------------------
+    // PROFILE FOLLOW GRAPH
+    // ------------------------------------------------------------
+    match /profile_follows/{followId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() &&
+          request.resource.data.keys().hasOnly([
+            'followerId', 'followingId', 'createdAt'
+          ]) &&
+          request.resource.data.followerId == uid() &&
+          request.resource.data.followingId is string &&
+          request.resource.data.followingId != uid() &&
+          followId == uid() + '--' + request.resource.data.followingId &&
+          request.resource.data.createdAt == request.time;
+
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.followerId == uid();
+    }
+
+    // ------------------------------------------------------------
+    // UNIQUE PUBLIC PROFILE VIEWS (SEPARATE FROM LISTING VIEWS)
+    // ------------------------------------------------------------
+    match /profile_views/{profileId}/viewers/{viewerId} {
+      allow get: if isOwner(profileId) || isOwner(viewerId);
+      allow list: if isOwner(profileId);
+
+      allow create: if isOwner(viewerId) &&
+          profileId != viewerId &&
+          exists(
+            /databases/$(database)/documents/public_profiles/$(profileId)
+          ) &&
+          get(
+            /databases/$(database)/documents/public_profiles/$(profileId)
+          ).data.get('isProfilePublic', false) == true &&
+          request.resource.data.keys().hasOnly([
+            'profileId', 'viewerId', 'firstViewedAt', 'lastViewedAt'
+          ]) &&
+          request.resource.data.profileId == profileId &&
+          request.resource.data.viewerId == viewerId &&
+          request.resource.data.firstViewedAt == request.time &&
+          request.resource.data.lastViewedAt == request.time;
+
+      allow update: if isOwner(viewerId) &&
+          profileId != viewerId &&
+          exists(
+            /databases/$(database)/documents/public_profiles/$(profileId)
+          ) &&
+          get(
+            /databases/$(database)/documents/public_profiles/$(profileId)
+          ).data.get('isProfilePublic', false) == true &&
+          request.resource.data.profileId == resource.data.profileId &&
+          request.resource.data.viewerId == resource.data.viewerId &&
+          request.resource.data.firstViewedAt == resource.data.firstViewedAt &&
+          changedOnly(['lastViewedAt']) &&
+          request.resource.data.lastViewedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------
+    // PRIVATE USER PREFERENCES
+    // ------------------------------------------------------------
+    match /user_preferences/{userId} {
+      allow read: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+          request.resource.data.keys().hasOnly([
+            'uid', 'messageNotifications', 'serviceUpdates',
+            'recommendations', 'createdAt', 'updatedAt'
+          ]) &&
+          request.resource.data.uid == userId &&
+          request.resource.data.messageNotifications is bool &&
+          request.resource.data.serviceUpdates is bool &&
+          request.resource.data.recommendations is bool &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(userId) &&
+          request.resource.data.uid == resource.data.uid &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          changedOnly([
+            'messageNotifications', 'serviceUpdates', 'recommendations',
+            'updatedAt'
+          ]) &&
+          request.resource.data.messageNotifications is bool &&
+          request.resource.data.serviceUpdates is bool &&
+          request.resource.data.recommendations is bool &&
+          request.resource.data.updatedAt == request.time;
+
+      allow delete: if isOwner(userId);
+    }
+
+    // ------------------------------------------------------------
+    // PUBLIC SERVICE PROVIDER PROFILES
+    // ------------------------------------------------------------
+    match /provider_profiles/{providerId} {
+      allow read: if isOwner(providerId) ||
+          (signedIn() && resource.data.get('enabled', false) == true);
+
+      allow create: if isOwner(providerId) &&
+          providerModeEnabled(providerId) &&
+          request.resource.data.providerId == providerId &&
+          request.resource.data.enabled == true &&
+          request.resource.data.get('rating', 0) == 0 &&
+          request.resource.data.get('reviewCount', 0) == 0 &&
+          request.resource.data.get('completedJobs', 0) == 0 &&
+          request.resource.data.get('identityVerified', false) == false &&
+          request.resource.data.get('providerVerified', false) == false &&
+          request.resource.data.get('backgroundChecked', false) == false &&
+          request.resource.data.get('businessVerified', false) == false &&
+          request.resource.data.get('licensed', false) == false &&
+          request.resource.data.get('licenseNumber', '') == '' &&
+          request.resource.data.createdAt == request.time &&
+          validPublicProviderProfile(request.resource.data);
+
+      // A lifecycle-only write preserves every profile field, including old
+      // documents which predate today's complete profile schema. getAfter
+      // allows account + profile enable/disable in one atomic operation.
+      allow update: if isOwner(providerId) &&
+          changedOnly(['enabled', 'updatedAt']) &&
+          request.resource.data.enabled is bool &&
+          (!request.resource.data.enabled ||
+            resource.data.get('profileStatus', 'published') == 'published') &&
+          request.resource.data.updatedAt == request.time &&
+          request.resource.data.enabled == providerProfileEnabled(
+            getAfter(/databases/$(database)/documents/users/$(providerId)).data
+          );
+
+      allow update: if isOwner(providerId) &&
+          providerModeEnabled(providerId) &&
+          request.resource.data.providerId == resource.data.providerId &&
+          request.resource.data.createdAt == resource.data.createdAt &&
+          request.resource.data.get('rating', 0) ==
+              resource.data.get('rating', 0) &&
+          request.resource.data.get('reviewCount', 0) ==
+              resource.data.get('reviewCount', 0) &&
+          request.resource.data.get('completedJobs', 0) ==
+              resource.data.get('completedJobs', 0) &&
+          request.resource.data.enabled is bool &&
+          request.resource.data.get('identityVerified', false) ==
+              resource.data.get('identityVerified', false) &&
+          request.resource.data.get('providerVerified', false) ==
+              resource.data.get('providerVerified', false) &&
+          request.resource.data.get('backgroundChecked', false) ==
+              resource.data.get('backgroundChecked', false) &&
+          request.resource.data.get('businessVerified', false) ==
+              resource.data.get('businessVerified', false) &&
+          request.resource.data.get('licensed', false) ==
+              resource.data.get('licensed', false) &&
+          request.resource.data.get('licenseNumber', '') ==
+              resource.data.get('licenseNumber', '') &&
+          validPublicProviderProfile(request.resource.data);
+
+      allow delete: if isOwner(providerId);
+    }
+
+    // ------------------------------------------------------------
+    // PROPERTY RENT LISTINGS
+    // ------------------------------------------------------------
+    match /posts/{postId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() &&
+          postIsNotArchived('property', postId) &&
+          request.resource.data.postId == postId &&
+          request.resource.data.ownerId == uid() &&
+          request.resource.data.listingType == 'property_rent' &&
+          request.resource.data.status == 'active' &&
+          request.resource.data.isFeatured == false &&
+          request.resource.data.isVerified == false &&
+          request.resource.data.saveCount == 0 &&
+          request.resource.data.viewCount == 0 &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn() && (
+        (
+          resource.data.ownerId == uid() &&
+          request.resource.data.ownerId == uid() &&
+          request.resource.data.get('postId', postId) ==
+              resource.data.get('postId', postId) &&
+          changedOnly([
+            'status', 'title', 'description', 'rent', 'rentPeriod',
+            'advance', 'serviceCharge', 'negotiable', 'availability',
+            'propertyDetails', 'location', 'media', 'contact',
+            'ownerName', 'ownerEmail', 'ownerPhotoUrl', 'updatedAt'
+          ]) &&
+          request.resource.data.updatedAt == request.time
+        ) ||
+        (
+          resource.data.ownerId != uid() &&
+          changedOnly(['viewCount']) &&
+          request.resource.data.viewCount == resource.data.viewCount + 1
+        )
+      );
+
+      allow delete: if isOwner(resource.data.ownerId);
+    }
+
+    // ------------------------------------------------------------
+    // LOOKING-FOR PROPERTY POSTS
+    // ------------------------------------------------------------
+    function validRentalMatchArea(data) {
+      let area = data.get('matchLocation', null);
+      return area == null || (
+        area is map &&
+        area.keys().hasOnly(['latE2', 'lngE2']) &&
+        area.latE2 is int && area.latE2 >= -9000 && area.latE2 <= 9000 &&
+        area.lngE2 is int && area.lngE2 >= -18000 && area.lngE2 <= 18000
+      );
+    }
+
+    match /looking_for_posts/{postId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() &&
+          postIsNotArchived('looking_for', postId) &&
+          request.resource.data.postId == postId &&
+          request.resource.data.userId == uid() &&
+          request.resource.data.postType == 'looking_for' &&
+          validRentalMatchArea(request.resource.data) &&
+          request.resource.data.status == 'active' &&
+          request.resource.data.views == 0 &&
+          request.resource.data.saveCount == 0 &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn() && (
+        (
+          resource.data.userId == uid() &&
+          request.resource.data.userId == uid() &&
+          request.resource.data.postId == resource.data.postId &&
+          changedOnly([
+            'status', 'title', 'description', 'propertyType', 'location',
+            'matchLocation',
+            'minBudget', 'maxBudget', 'bedrooms', 'furnishing',
+            'preferredTenant', 'moveIn', 'features', 'contact',
+            'contactNumber', 'userName', 'userEmail', 'userPhotoUrl',
+            'userPhone', 'updatedAt'
+          ]) &&
+          validRentalMatchArea(request.resource.data) &&
+          request.resource.data.updatedAt == request.time
+        ) ||
+        (
+          resource.data.userId != uid() &&
+          changedOnly(['views']) &&
+          request.resource.data.views == resource.data.views + 1
+        )
+      );
+
+      allow delete: if isOwner(resource.data.userId);
+    }
+
+    // ------------------------------------------------------------
+    // SERVICE PROVIDER LISTINGS
+    // ------------------------------------------------------------
+    function freeServicePricing(service) {
+      let pricing = service.get('pricing', {});
+      return pricing.get('type', '') == 'Free' &&
+          pricing.get('price', null) == null;
+    }
+
+    match /service_posts/{postId} {
+      allow read: if signedIn();
+
+      allow create: if signedIn() &&
+          postIsNotArchived('service', postId) &&
+          providerModeEnabled(uid()) &&
+          publishedProvider(uid()) &&
+          freeServicePricing(request.resource.data) &&
+          request.resource.data.postId == postId &&
+          request.resource.data.providerId == uid() &&
+          request.resource.data.postType == 'service' &&
+          request.resource.data.status == 'active' &&
+          request.resource.data.viewCount == 0 &&
+          request.resource.data.saveCount == 0 &&
+          request.resource.data.rating == 0 &&
+          request.resource.data.reviewCount == 0 &&
+          request.resource.data.get('verified', false) == false &&
+          request.resource.data.get('providerVerified', false) == false &&
+          request.resource.data.get('identityVerified', false) == false &&
+          request.resource.data.get('phoneVerified', false) == false &&
+          request.resource.data.get('backgroundChecked', false) == false &&
+          request.resource.data.get('businessVerified', false) == false &&
+          request.resource.data.get('licensed', false) == false &&
+          request.resource.data.get('topRated', false) == false &&
+          request.resource.data.get('completedJobs', 0) == 0 &&
+          request.resource.data.get('jobsCompleted', 0) == 0 &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn() && (
+        (
+          resource.data.providerId == uid() &&
+          providerModeEnabled(uid()) &&
+          request.resource.data.providerId == uid() &&
+          request.resource.data.postId == resource.data.postId &&
+          (request.resource.data.get('pricing', null) ==
+              resource.data.get('pricing', null) ||
+            freeServicePricing(request.resource.data)) &&
+          changedOnly([
+            'status', 'category', 'title', 'description', 'serviceArea',
+            'experience', 'pricing', 'availability', 'contact',
+            'providerName', 'providerEmail', 'providerPhotoUrl',
+            'providerPhone', 'updatedAt'
+          ]) &&
+          request.resource.data.updatedAt == request.time
+        ) ||
+        (
+          resource.data.providerId != uid() &&
+          changedOnly(['viewCount']) &&
+          request.resource.data.viewCount == resource.data.viewCount + 1
+        )
+      );
+
+      allow delete: if isOwner(resource.data.providerId);
+    }
+
+    // ------------------------------------------------------------
+    // PRIVATE SERVICE-NEED MARKETPLACE
+    // ------------------------------------------------------------
+    match /service_need_posts/{needId} {
+      allow read: if signedIn() &&
+          (resource.data.customerId == uid() ||
+              (resource.data.matchedProviderIds is list &&
+                  uid() in resource.data.matchedProviderIds));
+
+      allow create: if signedIn() &&
+          request.resource.data.keys().hasAll([
+            'postId', 'postType', 'requestMode', 'visibility',
+            'matchedProviderIds', 'status', 'customerId', 'categoryId',
+            'categoryTitle', 'title', 'description', 'imageUrls', 'area',
+            'budget', 'schedule', 'urgent', 'atHomeService', 'offerCount',
+            'maxOffers', 'matching', 'createdAt', 'updatedAt'
+          ]) &&
+          request.resource.data.keys().hasOnly([
+            'postId', 'postType', 'requestMode', 'visibility',
+            'matchedProviderIds', 'status', 'customerId', 'customerName',
+            'customerPhotoUrl', 'categoryId', 'categoryTitle', 'title',
+            'description', 'imageUrls', 'area', 'budget', 'schedule',
+            'urgent', 'atHomeService', 'offerCount', 'maxOffers',
+            'selectedProviderId', 'selectedOfferId',
+            'sourceDirectRequestId', 'matching', 'createdAt', 'updatedAt'
+          ]) &&
+          request.resource.data.postId == needId &&
+          request.resource.data.customerId == uid() &&
+          request.resource.data.postType == 'service_need' &&
+          request.resource.data.requestMode == 'marketplace' &&
+          request.resource.data.visibility == 'matched_providers' &&
+          request.resource.data.matchedProviderIds == [] &&
+          request.resource.data.status == 'open' &&
+          request.resource.data.budget.type == 'free' &&
+          request.resource.data.budget.min == null &&
+          request.resource.data.budget.max == null &&
+          request.resource.data.offerCount == 0 &&
+          request.resource.data.maxOffers == 5 &&
+          request.resource.data.selectedProviderId == null &&
+          request.resource.data.selectedOfferId == null &&
+          request.resource.data.sourceDirectRequestId == null &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if signedIn() && (
+        validNeedCancellation() ||
+        validOfferCounterIncrease(needId) ||
+        validOfferCounterDecrease(needId)
+      );
+
+      allow delete: if false;
+
+      function validNeedCancellation() {
+        return resource.data.customerId == uid() &&
+            resource.data.status != 'cancelled' &&
+            resource.data.status != 'closed' &&
+            resource.data.status != 'booking' &&
+            changedOnly(['status', 'cancellation', 'updatedAt']) &&
+            request.resource.data.status == 'cancelled' &&
+            request.resource.data.cancellation.by == uid() &&
+            request.resource.data.cancellation.at == request.time &&
+            request.resource.data.updatedAt == request.time;
+      }
+
+      function validOfferCounterIncrease(id) {
+        let offerId = id + '--' + uid();
+        let offerAfter = getAfter(
+          /databases/$(database)/documents/service_need_offers/$(offerId)
+        );
+        let nextCount = resource.data.offerCount + 1;
+        return resource.data.matchedProviderIds is list &&
+            uid() in resource.data.matchedProviderIds &&
+            resource.data.status == 'open' &&
+            resource.data.offerCount < resource.data.maxOffers &&
+            changedOnly(['offerCount', 'status', 'updatedAt']) &&
+            request.resource.data.offerCount == nextCount &&
+            request.resource.data.status ==
+                (nextCount >= resource.data.maxOffers
+                    ? 'offer_limit_reached'
+                    : 'open') &&
+            request.resource.data.updatedAt == request.time &&
+            !exists(
+              /databases/$(database)/documents/service_need_offers/$(offerId)
+            ) &&
+            offerAfter.data.serviceNeedId == id &&
+            offerAfter.data.providerId == uid() &&
+            offerAfter.data.status == 'active';
+      }
+
+      function validOfferCounterDecrease(id) {
+        let offerId = id + '--' + uid();
+        let offerBefore = get(
+          /databases/$(database)/documents/service_need_offers/$(offerId)
+        );
+        let offerAfter = getAfter(
+          /databases/$(database)/documents/service_need_offers/$(offerId)
+        );
+        return resource.data.matchedProviderIds is list &&
+            uid() in resource.data.matchedProviderIds &&
+            resource.data.status in ['open', 'offer_limit_reached'] &&
+            resource.data.offerCount > 0 &&
+            changedOnly(['offerCount', 'status', 'updatedAt']) &&
+            request.resource.data.offerCount == resource.data.offerCount - 1 &&
+            request.resource.data.status == 'open' &&
+            request.resource.data.updatedAt == request.time &&
+            offerBefore.data.serviceNeedId == id &&
+            offerBefore.data.providerId == uid() &&
+            offerBefore.data.status == 'active' &&
+            offerAfter.data.status == 'withdrawn';
+      }
+    }
+
+    match /service_need_offers/{offerId} {
+      // The provider's transaction checks whether a first reply already exists.
+      allow get: if signedIn() && resource == null;
+      allow read: if signedIn() && (
+        resource.data.providerId == uid() ||
+        resource.data.customerId == uid()
+      );
+
+      allow create: if validOfferCreate(offerId);
+      allow update: if validOfferEdit() || validOfferWithdrawal();
+      allow delete: if false;
+
+      function validOfferCreate(id) {
+        let data = request.resource.data;
+        let need = get(
+          /databases/$(database)/documents/service_need_posts/$(data.serviceNeedId)
+        ).data;
+        let needAfter = getAfter(
+          /databases/$(database)/documents/service_need_posts/$(data.serviceNeedId)
+        ).data;
+        return signedIn() &&
+            data.keys().hasOnly([
+              'offerId', 'offerType', 'serviceNeedId', 'customerId',
+              'providerId', 'providerName', 'providerPhotoUrl', 'job',
+              'amount', 'currency', 'message', 'estimatedDuration',
+              'availability', 'status', 'serviceRequestId', 'createdAt',
+              'updatedAt'
+            ]) &&
+            id == data.serviceNeedId + '--' + uid() &&
+            data.offerId == id &&
+            data.offerType == 'marketplace_service_need' &&
+            data.providerId == uid() &&
+            data.customerId == need.customerId &&
+            data.customerId != uid() &&
+            providerModeEnabled(uid()) &&
+            publishedProvider(uid()) &&
+            need.requestMode == 'marketplace' &&
+            need.visibility == 'matched_providers' &&
+            need.matchedProviderIds is list &&
+            uid() in need.matchedProviderIds &&
+            need.status == 'open' &&
+            need.offerCount < need.maxOffers &&
+            data.amount == 0 &&
+            data.currency == 'BDT' &&
+            data.message is string &&
+            data.message.size() >= 10 &&
+            data.message.size() <= 1000 &&
+            data.estimatedDuration is string &&
+            data.estimatedDuration.size() >= 2 &&
+            data.estimatedDuration.size() <= 80 &&
+            data.status == 'active' &&
+            data.serviceRequestId == null &&
+            data.createdAt == request.time &&
+            data.updatedAt == request.time &&
+            needAfter.offerCount == need.offerCount + 1;
+      }
+
+      function validOfferEdit() {
+        let need = get(
+          /databases/$(database)/documents/service_need_posts/$(resource.data.serviceNeedId)
+        ).data;
+        return signedIn() &&
+            resource.data.providerId == uid() &&
+            resource.data.status == 'active' &&
+            request.resource.data.status == 'active' &&
+            request.resource.data.offerId == resource.data.offerId &&
+            request.resource.data.serviceNeedId == resource.data.serviceNeedId &&
+            request.resource.data.customerId == resource.data.customerId &&
+            request.resource.data.providerId == resource.data.providerId &&
+            request.resource.data.serviceRequestId == null &&
+            providerModeEnabled(uid()) &&
+            publishedProvider(uid()) &&
+            need.status in ['open', 'offer_limit_reached'] &&
+            need.matchedProviderIds is list &&
+            uid() in need.matchedProviderIds &&
+            changedOnly([
+              'providerName', 'providerPhotoUrl', 'job', 'amount', 'message',
+              'estimatedDuration', 'availability', 'updatedAt'
+            ]) &&
+            request.resource.data.amount == 0 &&
+            request.resource.data.message is string &&
+            request.resource.data.message.size() >= 10 &&
+            request.resource.data.message.size() <= 1000 &&
+            request.resource.data.estimatedDuration is string &&
+            request.resource.data.estimatedDuration.size() >= 2 &&
+            request.resource.data.estimatedDuration.size() <= 80 &&
+            request.resource.data.updatedAt == request.time;
+      }
+
+      function validOfferWithdrawal() {
+        let needAfter = getAfter(
+          /databases/$(database)/documents/service_need_posts/$(resource.data.serviceNeedId)
+        ).data;
+        return signedIn() &&
+            resource.data.providerId == uid() &&
+            resource.data.status == 'active' &&
+            changedOnly(['status', 'withdrawnAt', 'updatedAt']) &&
+            request.resource.data.status == 'withdrawn' &&
+            request.resource.data.withdrawnAt == request.time &&
+            request.resource.data.updatedAt == request.time &&
+            needAfter.offerCount ==
+                get(
+                  /databases/$(database)/documents/service_need_posts/$(resource.data.serviceNeedId)
+                ).data.offerCount - 1;
+      }
+    }
+
+    // ------------------------------------------------------------
+    // DIRECT SERVICE REQUESTS, QUOTATIONS AND JOB TIMELINE
+    // ------------------------------------------------------------
+    match /service_requests/{requestId} {
+      allow read: if requestParticipant(resource.data);
+
+      allow create: if signedIn() &&
+          request.resource.data.keys().hasOnly([
+            'requestId', 'requesterId', 'requesterName',
+            'requesterPhotoUrl', 'requesterPhone', 'providerId',
+            'providerName', 'providerPhotoUrl', 'providerPhone',
+            'servicePostId', 'serviceTitle', 'serviceCategory',
+            'serviceImage', 'location', 'details', 'budget',
+            'preferredDate', 'status', 'statusUpdatedAt', 'quotation',
+            'financial', 'schedule', 'conversationId', 'payment',
+            'review', 'cancellation', 'createdAt', 'updatedAt'
+          ]) &&
+          request.resource.data.requestId == requestId &&
+          request.resource.data.requesterId == uid() &&
+          request.resource.data.providerId is string &&
+          request.resource.data.providerId != uid() &&
+          providerModeEnabled(request.resource.data.providerId) &&
+          publishedProvider(request.resource.data.providerId) &&
+          (request.resource.data.servicePostId == null ||
+            (request.resource.data.servicePostId is string &&
+              bookableService(request.resource.data.providerId, request.resource.data.servicePostId))) &&
+          request.resource.data.status == 'pending' &&
+          request.resource.data.quotation.status == 'not_sent' &&
+          request.resource.data.financial.commissionStatus == 'none' &&
+          request.resource.data.payment.status in ['unpaid', 'not_required'] &&
+          request.resource.data.review.submitted == false &&
+          request.resource.data.statusUpdatedAt == request.time &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if requestParticipant(resource.data) && (
+        validConversationLink() ||
+        validProviderBasicTransition() ||
+        validCustomerReviewLink(requestId)
+      );
+
+      allow delete: if false;
+
+      function sameParticipants() {
+        return request.resource.data.requesterId == resource.data.requesterId &&
+            request.resource.data.providerId == resource.data.providerId &&
+            request.resource.data.requestId == resource.data.requestId;
+      }
+
+      function validConversationLink() {
+        let conversationId = request.resource.data.conversationId;
+        let conversation = get(
+          /databases/$(database)/documents/conversations/$(conversationId)
+        ).data;
+        return sameParticipants() &&
+            changedOnly(['conversationId', 'updatedAt']) &&
+            conversationId is string &&
+            conversationId.size() > 0 &&
+            conversation.participants is list &&
+            resource.data.requesterId in conversation.participants &&
+            resource.data.providerId in conversation.participants &&
+            request.resource.data.updatedAt == request.time;
+      }
+
+      function validProviderBasicTransition() {
+        let from = resource.data.status;
+        let to = request.resource.data.status;
+        let isAccept = from == 'pending' && to == 'accepted' &&
+            changedOnly(['status', 'statusUpdatedAt', 'updatedAt']);
+        let isReject = from == 'pending' && to == 'rejected' &&
+            changedOnly([
+              'status', 'statusUpdatedAt', 'cancellation', 'updatedAt'
+            ]) &&
+            request.resource.data.cancellation.by == uid() &&
+            request.resource.data.cancellation.at == request.time;
+        let isStart = from == 'scheduled' && to == 'in_progress' &&
+            changedOnly(['status', 'statusUpdatedAt', 'updatedAt']);
+        return sameParticipants() &&
+            resource.data.providerId == uid() &&
+            (isAccept || isReject || isStart) &&
+            request.resource.data.statusUpdatedAt == request.time &&
+            request.resource.data.updatedAt == request.time;
+      }
+
+      function validCustomerReviewLink(id) {
+        let reviewId = request.resource.data.review.reviewId;
+        let reviewAfter = getAfter(
+          /databases/$(database)/documents/reviews/$(reviewId)
+        ).data;
+        return sameParticipants() &&
+            resource.data.requesterId == uid() &&
+            resource.data.status == 'completed' &&
+            resource.data.reviewEligible == true &&
+            resource.data.review.submitted == false &&
+            changedOnly([
+              'review', 'reviewSubmitted', 'reviewId', 'updatedAt'
+            ]) &&
+            request.resource.data.review.submitted == true &&
+            request.resource.data.review.submittedAt == request.time &&
+            request.resource.data.reviewSubmitted == true &&
+            request.resource.data.reviewId == reviewId &&
+            request.resource.data.updatedAt == request.time &&
+            reviewAfter.requestId == id &&
+            reviewAfter.reviewerId == uid();
+      }
+
+      match /timeline/{eventId} {
+        allow read: if requestParticipant(
+          get(
+            /databases/$(database)/documents/service_requests/$(requestId)
+          ).data
+        );
+
+        allow create: if validTimelineEvent(requestId);
+        allow update, delete: if false;
+
+        function validTimelineEvent(id) {
+          let path = /databases/$(database)/documents/service_requests/$(id);
+          let parent = getAfter(path).data;
+          let event = request.resource.data;
+          return requestParticipant(parent) &&
+              event.actorId == uid() &&
+              event.createdAt == request.time &&
+              event.toStatus == parent.status &&
+              (
+                (event.eventType == 'created' &&
+                  parent.requesterId == uid() && !exists(path) &&
+                  event.fromStatus == null && parent.status == 'pending') ||
+                (exists(path) && validExistingBookingEvent(get(path).data, parent, event))
+              );
+        }
+
+        function validExistingBookingEvent(before, parent, event) {
+          return event.fromStatus == before.status &&
+              (
+                (parent.providerId == uid() && (
+                  (before.status == 'pending' && parent.status == 'accepted' &&
+                    event.eventType == 'accepted') ||
+                  (before.status == 'pending' && parent.status == 'rejected' &&
+                    event.eventType == 'rejected') ||
+                  (before.status == 'scheduled' && parent.status == 'in_progress' &&
+                    event.eventType == 'started')
+                )) ||
+                (event.eventType == 'reviewed' && parent.requesterId == uid() &&
+                  before.status == 'completed' && parent.status == 'completed' &&
+                  before.review.submitted == false && parent.review.submitted == true)
+              );
+        }
+      }
+    }
+
+    // ------------------------------------------------------------
+    // VERIFIED SERVICE REVIEWS
+    // ------------------------------------------------------------
+    match /reviews/{reviewId} {
+      allow read: if signedIn();
+
+      allow create: if validReviewCreate(reviewId);
+      allow update, delete: if false;
+
+      function validReviewCreate(id) {
+        let data = request.resource.data;
+        let job = get(
+          /databases/$(database)/documents/service_requests/$(data.requestId)
+        ).data;
+        let jobAfter = getAfter(
+          /databases/$(database)/documents/service_requests/$(data.requestId)
+        ).data;
+        return signedIn() &&
+            data.keys().hasOnly([
+              'reviewId', 'requestId', 'providerId', 'servicePostId',
+              'serviceTitle', 'reviewerId', 'reviewerName',
+              'reviewerPhotoUrl', 'rating', 'comment', 'verifiedService',
+              'status', 'createdAt', 'updatedAt'
+            ]) &&
+            data.reviewId == id &&
+            data.reviewerId == uid() &&
+            data.reviewerId == job.requesterId &&
+            data.providerId == job.providerId &&
+            data.servicePostId == job.servicePostId &&
+            job.status == 'completed' &&
+            job.reviewEligible == true &&
+            job.review.submitted == false &&
+            data.rating is number &&
+            data.rating >= 1 &&
+            data.rating <= 5 &&
+            data.comment is string &&
+            data.comment.size() <= 3000 &&
+            data.verifiedService == true &&
+            data.status == 'published' &&
+            data.createdAt == request.time &&
+            data.updatedAt == request.time &&
+            jobAfter.review.submitted == true &&
+            jobAfter.review.reviewId == id;
+      }
+    }
+
+    // ------------------------------------------------------------
+    // PRIVATE CONVERSATIONS AND MESSAGES
+    // ------------------------------------------------------------
+    function chatPairAllowed(sender, recipient) {
+      return !exists(
+          /databases/$(database)/documents/users/$(sender)/chat_blocks/$(recipient)
+        ) && !exists(
+          /databases/$(database)/documents/users/$(recipient)/chat_blocks/$(sender)
+        );
+    }
+
+    match /conversations/{conversationId} {
+      allow get: if signedIn() && resource == null;
+      allow read: if conversationParticipant(resource.data);
+
+      allow create: if signedIn() &&
+          request.resource.data.keys().hasOnly([
+            'conversationKey', 'participants', 'createdAt', 'updatedAt',
+            'lastMessage', 'lastMessageType', 'lastMessageSenderId',
+            'postId', 'postTitle', 'postImage', 'postLocation', 'postPrice',
+            'type', 'unreadCount', 'blockedBy', 'hiddenFor'
+          ]) &&
+          request.resource.data.conversationKey == conversationId &&
+          request.resource.data.participants is list &&
+          request.resource.data.participants.size() == 2 &&
+          request.resource.data.participants[0] is string &&
+          request.resource.data.participants[1] is string &&
+          uid() in request.resource.data.participants &&
+          request.resource.data.participants[0] !=
+              request.resource.data.participants[1] &&
+          request.resource.data.type is string &&
+          request.resource.data.type.size() > 0 &&
+          request.resource.data.type.size() <= 48 &&
+          request.resource.data.unreadCount is map &&
+          request.resource.data.unreadCount.keys().hasOnly(
+              request.resource.data.participants) &&
+          request.resource.data.unreadCount.get(
+              request.resource.data.participants[0], 0) == 0 &&
+          request.resource.data.unreadCount.get(
+              request.resource.data.participants[1], 0) == 0 &&
+          request.resource.data.blockedBy == {} &&
+          request.resource.data.hiddenFor == {} &&
+          request.resource.data.lastMessage == '' &&
+          request.resource.data.lastMessageType == 'text' &&
+          request.resource.data.lastMessageSenderId == '' &&
+          request.resource.data.createdAt == request.time &&
+          request.resource.data.updatedAt == request.time;
+
+      allow update: if conversationParticipant(resource.data) &&
+          request.resource.data.participants == resource.data.participants &&
+          request.resource.data.get('conversationKey', conversationId) ==
+              resource.data.get('conversationKey', conversationId) &&
+          (
+            validConversationMessageUpdate() ||
+            validConversationReadUpdate() ||
+            validConversationVisibilityUpdate() ||
+            validConversationBlockUpdate()
+          );
+
+      // A conversation is shared state. Users hide it for themselves instead
+      // of deleting the document for the other participant.
+      allow delete: if false;
+
+      function otherParticipant() {
+        return resource.data.participants[0] == uid()
+            ? resource.data.participants[1]
+            : resource.data.participants[0];
+      }
+
+      function validConversationMessageUpdate() {
+        let other = otherParticipant();
+        let hiddenAfter = request.resource.data.get('hiddenFor', {});
+        let blockedAfter = request.resource.data.get('blockedBy', {});
+        let messageId = request.resource.data.get('lastMessageId', null);
+        return changedOnly([
+              'lastMessage', 'lastMessageType', 'lastMessageSenderId',
+              'lastMessageId', 'updatedAt', 'unreadCount', 'hiddenFor'
+            ]) &&
+            messageId is string &&
+            newChatMessage(messageId) &&
+            chatPairAllowed(uid(), other) &&
+            blockedAfter.get(uid(), false) != true &&
+            blockedAfter.get(other, false) != true &&
+            hiddenAfter.get(uid(), false) != true &&
+            hiddenAfter.get(other, false) != true &&
+            request.resource.data.lastMessage is string &&
+            request.resource.data.lastMessage.size() > 0 &&
+            request.resource.data.lastMessage.size() <= 2000 &&
+            request.resource.data.lastMessageType == 'text' &&
+            request.resource.data.lastMessageSenderId == uid() &&
+            request.resource.data.unreadCount.diff(resource.data.unreadCount)
+                .affectedKeys().hasOnly([other]) &&
+            request.resource.data.unreadCount.get(uid(), 0) ==
+                resource.data.unreadCount.get(uid(), 0) &&
+            request.resource.data.unreadCount.get(other, 0) ==
+                resource.data.unreadCount.get(other, 0) + 1 &&
+            request.resource.data.updatedAt == request.time;
+      }
+
+      function newChatMessage(messageId) {
+        let path = /databases/$(database)/documents/conversations/$(conversationId)/messages/$(messageId);
+        let message = getAfter(path).data;
+        return !exists(path) && message.senderId == uid() &&
+            message.createdAt == request.time &&
+            message.text == request.resource.data.lastMessage;
+      }
+
+      function validConversationReadUpdate() {
+        let other = otherParticipant();
+        return changedOnly(['unreadCount']) &&
+            request.resource.data.unreadCount.diff(resource.data.unreadCount)
+                .affectedKeys().hasOnly([uid()]) &&
+            request.resource.data.unreadCount.get(uid(), 0) == 0 &&
+            request.resource.data.unreadCount.get(other, 0) ==
+                resource.data.unreadCount.get(other, 0);
+      }
+
+      function validConversationVisibilityUpdate() {
+        let other = otherParticipant();
+        let hiddenBefore = resource.data.get('hiddenFor', {});
+        let hiddenAfter = request.resource.data.get('hiddenFor', {});
+        let hiddenAtBefore = resource.data.get('hiddenAt', {});
+        let hiddenAtAfter = request.resource.data.get('hiddenAt', {});
+        let hiddenChangeOnlySelf =
+            hiddenAfter.diff(hiddenBefore).affectedKeys().hasOnly([uid()]);
+        let hiddenAtChangeOnlySelf =
+            hiddenAtAfter.diff(hiddenAtBefore).affectedKeys().hasOnly([uid()]);
+        let restoring = changedOnly(['hiddenFor']) &&
+            hiddenChangeOnlySelf &&
+            hiddenAfter.get(uid(), false) != true;
+        let hiding = changedOnly(['hiddenFor', 'hiddenAt', 'unreadCount']) &&
+            hiddenChangeOnlySelf &&
+            hiddenAtChangeOnlySelf &&
+            hiddenAfter.get(uid(), false) == true &&
+            hiddenAtAfter.get(uid(), null) == request.time &&
+            request.resource.data.unreadCount.diff(resource.data.unreadCount)
+                .affectedKeys().hasOnly([uid()]) &&
+            request.resource.data.unreadCount.get(uid(), 0) == 0 &&
+            request.resource.data.unreadCount.get(other, 0) ==
+                resource.data.unreadCount.get(other, 0);
+        return restoring || hiding;
+      }
+
+      function validConversationBlockUpdate() {
+        let blockedBefore = resource.data.get('blockedBy', {});
+        let blockedAfter = request.resource.data.get('blockedBy', {});
+        let blockedAtBefore = resource.data.get('blockedAt', {});
+        let blockedAtAfter = request.resource.data.get('blockedAt', {});
+        let blockedChangeOnlySelf =
+            blockedAfter.diff(blockedBefore).affectedKeys().hasOnly([uid()]);
+        let blockedAtChangeOnlySelf =
+            blockedAtAfter.diff(blockedAtBefore).affectedKeys().hasOnly([uid()]);
+        let blocking = blockedAfter.get(uid(), false) == true &&
+            blockedAtAfter.get(uid(), null) == request.time;
+        let unblocking = blockedAfter.get(uid(), false) != true &&
+            blockedAtAfter.get(uid(), null) == null;
+        return changedOnly(['blockedBy', 'blockedAt']) &&
+            blockedChangeOnlySelf &&
+            blockedAtChangeOnlySelf &&
+            (blocking || unblocking);
+      }
+
+      match /messages/{messageId} {
+        allow read: if conversationParticipant(
+          get(
+            /databases/$(database)/documents/conversations/$(conversationId)
+          ).data
+        );
+
+        allow create: if validMessageCreate(conversationId, messageId);
+
+        allow update: if conversationParticipant(
+              get(
+                /databases/$(database)/documents/conversations/$(conversationId)
+              ).data
+            ) &&
+            resource.data.senderId != uid() &&
+            resource.data.isRead == false &&
+            changedOnly(['isRead']) &&
+            request.resource.data.isRead == true;
+
+        allow delete: if signedIn() && resource.data.senderId == uid();
+
+        function validMessageCreate(id, messageId) {
+          let parent = getAfter(
+            /databases/$(database)/documents/conversations/$(id)
+          ).data;
+          let data = request.resource.data;
+          return conversationParticipant(parent) &&
+              parent.lastMessageId == messageId &&
+              parent.lastMessageSenderId == uid() &&
+              parent.updatedAt == request.time &&
+              chatPairAllowed(parent.participants[0], parent.participants[1]) &&
+              data.keys().hasOnly([
+                'senderId', 'text', 'type', 'createdAt', 'isRead'
+              ]) &&
+              parent.blockedBy.get(parent.participants[0], false) != true &&
+              parent.blockedBy.get(parent.participants[1], false) != true &&
+              data.senderId == uid() &&
+              data.type == 'text' &&
+              data.text is string &&
+              data.text.size() > 0 &&
+              data.text.size() <= 2000 &&
+              data.isRead == false &&
+              data.createdAt == request.time;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------
+    // ABUSE REPORTS AND PRIVATE MODERATION
+    // ------------------------------------------------------------
+    function isModerator() {
+      return signedIn() && request.auth.token.get('griyoModerator', false) == true;
+    }
+
+    function postIsNotArchived(kind, postId) {
+      return !exists(
+        /databases/$(database)/documents/moderated_posts/$(kind)/posts/$(postId)
+      );
+    }
+
+    match /reports/{reportId} {
+      allow read: if isModerator() ||
+          (signedIn() && resource.data.reporterUserId == uid());
+      allow write: if false;
+    }
+
+    match /moderated_posts/{kind}/posts/{postId} {
+      allow read, write: if false;
+    }
+
+    match /message_reports/{reportId} {
+      allow create: if validMessageReport();
+      allow read: if signedIn() && resource.data.reporterId == uid();
+      allow update, delete: if false;
+
+      function validMessageReport() {
+        let data = request.resource.data;
+        let conversation = get(
+          /databases/$(database)/documents/conversations/$(data.conversationId)
+        ).data;
+        return conversationParticipant(conversation) &&
+            data.keys().hasOnly([
+              'conversationId', 'reportedUserId', 'reporterId',
+              'reason', 'createdAt', 'status'
+            ]) &&
+            data.reporterId == uid() &&
+            data.reportedUserId is string &&
+            data.reportedUserId != uid() &&
+            data.reportedUserId in conversation.participants &&
+            data.reason is string &&
+            data.reason.size() > 0 &&
+            data.reason.size() <= 300 &&
+            data.status == 'pending' &&
+            data.createdAt == request.time;
+      }
+    }
+
+    // ------------------------------------------------------------
+    // PROVIDER FEE ACCOUNTS AND LEDGER: BACKEND-WRITE ONLY
+    // ------------------------------------------------------------
+    match /provider_fee_accounts/{providerId} {
+      allow read: if isOwner(providerId);
+      allow create, update, delete: if false;
+
+      match /transactions/{transactionId} {
+        allow read: if isOwner(providerId);
+        allow create, update, delete: if false;
+      }
+    }
+
+    // Defensive rule for any legacy top-level ledger collection.
+    match /transactions/{transactionId} {
+      allow read: if signedIn() && resource.data.providerId == uid();
+      allow create, update, delete: if false;
+    }
+
+    match /provider_topup_intents/{intentId} {
+      allow read: if signedIn() && resource.data.providerId == uid();
+
+      allow create, update, delete: if false;
+    }
+
+    // Anything not explicitly allowed above is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

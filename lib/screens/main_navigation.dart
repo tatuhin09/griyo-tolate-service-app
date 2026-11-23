@@ -1,8 +1,14 @@
 import 'package:flutter/material.dart';
-import 'home_screen.dart';
-import 'profile_screen.dart';
+
+import '../core/localization/app_language.dart';
+
+import '../services/customer_navigation_controller.dart';
 import '../theme/app_colors.dart';
-import 'add_post_screen.dart';
+import 'home_screen.dart';
+import 'post_type_screen.dart';
+import 'profile_screen.dart';
+import 'saved_screen.dart';
+import 'service_screen.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -12,82 +18,209 @@ class MainNavigation extends StatefulWidget {
 }
 
 class _MainNavigationState extends State<MainNavigation> {
-  int _selectedIndex = 0; // হোম পেজ ডিফল্ট
+  int _selectedIndex = 0;
 
-  final List<Widget> _pages = [
-    const HomeScreen(),
-    const Center(child: Text('সার্চ পেজ', style: TextStyle(fontSize: 22))),
-    const Center(child: Text('অ্যাড পোস্ট পেজ', style: TextStyle(fontSize: 22))),
-    const Center(child: Text('নোটিফিকেশন/মেসেজ', style: TextStyle(fontSize: 22))),
+  final List<Widget> _pages = const [
+    HomeScreen(),
+    ServiceScreen(),
+    SizedBox.shrink(),
+    SavedScreen(),
     ProfileScreen(),
   ];
 
-  void _onItemTapped(int index) {
-    setState(() => _selectedIndex = index);
+  @override
+  void initState() {
+    super.initState();
+    CustomerNavigationController.instance.addListener(_showCustomerServices);
   }
 
-  // সাধারণ ৪টা আইকনের জন্য (হোম, সার্চ, মেসেজ, প্রোফাইল)
-  Widget _navIcon(IconData icon, int index) {
-    final bool isSelected = _selectedIndex == index;
-    return IconButton(
-      onPressed: () => _onItemTapped(index),
-      splashRadius: 22,
-      icon: Icon(
-        icon,
-        size: 24,
-        color: isSelected ? AppColors.primary : AppColors.navInactive,
-      ),
-    );
+  @override
+  void dispose() {
+    CustomerNavigationController.instance.removeListener(_showCustomerServices);
+    super.dispose();
+  }
+
+  void _showCustomerServices() {
+    if (mounted) setState(() => _selectedIndex = 1);
+  }
+
+  void _onItemTapped(int index) {
+    if (index == 2) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const PostTypeScreen()),
+      );
+      return;
+    }
+
+    if (_selectedIndex == index) return;
+    setState(() => _selectedIndex = index);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.grey[100],
-      body: _pages[_selectedIndex],
+      backgroundColor: AppColors.background,
+      body: IndexedStack(index: _selectedIndex, children: _pages),
+      bottomNavigationBar: _buildBottomNavigationBar(context),
+    );
+  }
 
-      // আগে এখানে FloatingActionButton + CircularNotchedRectangle ব্যবহার
-      // হওয়ায় প্লাসটা বার থেকে উপরে উঠে বড় দেখাচ্ছিল।
-      // এখন সব ৫টা আইকন একই Row-তে, একই লাইনে — কোনো নচ/ওভারল্যাপ নেই।
-      bottomNavigationBar: Container(
-        height: 58,
-        decoration: BoxDecoration(
-          color: AppColors.navBackground,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 10,
-              offset: const Offset(0, -2),
-            ),
-          ],
+  Widget _buildBottomNavigationBar(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.navBackground,
+        border: const Border(top: BorderSide(color: AppColors.border)),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadow.withValues(alpha: 0.07),
+            blurRadius: 26,
+            offset: const Offset(0, -8),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(10, 7, 10, 7),
+        child: SizedBox(
+          height: 66,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _navItem(
+                icon: Icons.home_outlined,
+                activeIcon: Icons.home_rounded,
+                label: context.tr('Home', 'হোম'),
+                index: 0,
+              ),
+              _navItem(
+                icon: Icons.home_repair_service_outlined,
+                activeIcon: Icons.home_repair_service_rounded,
+                label: context.tr('Services', 'সেবা'),
+                index: 1,
+              ),
+              _postButton(),
+              _navItem(
+                icon: Icons.bookmark_border_rounded,
+                activeIcon: Icons.bookmark_rounded,
+                label: context.tr('Saved', 'সংরক্ষিত'),
+                index: 3,
+              ),
+              _navItem(
+                icon: Icons.person_outline_rounded,
+                activeIcon: Icons.person_rounded,
+                label: context.tr('Profile', 'প্রোফাইল'),
+                index: 4,
+              ),
+            ],
+          ),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _navIcon(Icons.home_outlined, 0),
-            _navIcon(Icons.search, 1),
+      ),
+    );
+  }
 
-            // মাঝের প্লাস বাটন — এখন ছোট (42x42), বারের ভেতরেই বসানো
-            GestureDetector(
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const AddPostScreen()),
-                );
-              },
-              child: Container(
-                width: 42,
-                height: 42,
-                decoration: const BoxDecoration(
-                  color: AppColors.primary,
-                  shape: BoxShape.circle,
-                ), // BoxDecoration
-                child: const Icon(Icons.add, color: Colors.white, size: 22),
-              ), // Container
-            ), // GestureDetector
+  Widget _navItem({
+    required IconData icon,
+    required IconData activeIcon,
+    required String label,
+    required int index,
+  }) {
+    final selected = _selectedIndex == index;
 
-            _navIcon(Icons.mail_outline, 3),
-            _navIcon(Icons.person_outline, 4),
-          ],
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: label,
+        child: InkWell(
+          onTap: () => _onItemTapped(index),
+          borderRadius: BorderRadius.circular(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOutCubic,
+                  width: selected ? 42 : 34,
+                  height: 31,
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? AppColors.primaryLight
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    selected ? activeIcon : icon,
+                    size: selected ? 21 : 20,
+                    color: selected ? AppColors.primary : AppColors.navInactive,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    height: 1.1,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected
+                        ? AppColors.primaryDark
+                        : AppColors.navInactive,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _postButton() {
+    return SizedBox(
+      width: 68,
+      child: Semantics(
+        button: true,
+        label: context.tr('Create post', 'পোস্ট দিন'),
+        child: InkWell(
+          onTap: () => _onItemTapped(2),
+          borderRadius: BorderRadius.circular(22),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    gradient: const LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [AppColors.primary, AppColors.primaryDark],
+                    ),
+                    borderRadius: BorderRadius.circular(17),
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.primary.withValues(alpha: 0.28),
+                        blurRadius: 16,
+                        offset: const Offset(0, 7),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.add_rounded,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
