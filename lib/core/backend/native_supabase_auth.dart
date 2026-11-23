@@ -1,11 +1,30 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../localization/bangladesh_mobile.dart';
 import 'backend_bootstrap.dart';
 
 class NativeSupabaseAuth {
   static const enabled =
-      String.fromEnvironment('GRIYO_AUTH_BACKEND', defaultValue: 'firebase') ==
+      String.fromEnvironment('GRIYO_AUTH_BACKEND', defaultValue: 'supabase') ==
       'supabase';
+
+  static const phoneOtpEnabled = bool.fromEnvironment(
+    'GRIYO_SUPABASE_PHONE_OTP_ENABLED',
+  );
+
+  static Future<void> requestOtp(String phone) =>
+      auth.signInWithOtp(phone: normalizeBangladeshMobile(phone));
+
+  static Future<void> verifyOtp(String phone, String code) async {
+    final response = await auth.verifyOTP(
+      phone: normalizeBangladeshMobile(phone),
+      token: code,
+      type: OtpType.sms,
+    );
+    if (response.session == null) {
+      throw const AuthException('Missing session');
+    }
+  }
 
   static const confirmationUrl = 'bd.griyo.app://auth/confirm';
   static const recoveryUrl = 'bd.griyo.app://auth/recovery';

@@ -416,3 +416,7 @@ enabled = true
 
 [functions.android-push]
 verify_jwt = false
+
+# Auth hooks are authenticated by a Standard Webhooks signature.
+[functions.send-sms-hook]
+verify_jwt = false
