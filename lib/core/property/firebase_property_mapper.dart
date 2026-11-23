@@ -3,12 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class FirebasePropertyMapper {
   FirebasePropertyMapper._();
 
-  static Map<String, dynamic> normalizeDocument(
-    Map<String, dynamic> source,
-  ) {
-    return source.map(
-      (key, value) => MapEntry(key, _normalizeValue(value)),
-    );
+  static Map<String, dynamic> normalizeDocument(Map<String, dynamic> source) {
+    return source.map((key, value) => MapEntry(key, _normalizeValue(value)));
   }
 
   static dynamic _normalizeValue(dynamic value) {
