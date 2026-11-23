@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/griyo_ui.dart';
 
 import '../core/localization/app_language.dart';
 import '../services/report_service.dart';
@@ -141,7 +142,9 @@ class _SupabaseReportsScreenState extends State<SupabaseReportsScreen> {
                   );
                 }
                 final row = _reports[index];
-                return Card(
+                return GriyoSurface(
+                  padding: EdgeInsets.zero,
+                  margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
                     leading: const Icon(Icons.flag_outlined),
                     title: Text(

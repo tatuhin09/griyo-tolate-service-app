@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/griyo_ui.dart';
 
 import '../core/localization/app_language.dart';
 import '../services/supabase_services.dart';
@@ -161,7 +162,9 @@ class _SupabaseServiceMarketplaceScreenState
             return Column(
               children: [
                 for (final request in requests)
-                  Card(
+                  GriyoSurface(
+                    padding: EdgeInsets.zero,
+                    margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       title: Text(request['title'] as String),
                       subtitle: Text(

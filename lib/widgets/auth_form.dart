@@ -65,24 +65,14 @@ class AuthPage extends StatelessWidget {
                           gradient: const LinearGradient(
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
-                            colors: [Color(0xFFF0E6FF), Color(0xFFFFFFFF)],
+                            colors: [AppColors.primaryLight, AppColors.surface],
                           ),
-                          border: Border.all(color: const Color(0xFFE5D8FC)),
+                          border: Border.all(color: AppColors.border),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                GriyoLogo(size: compact ? 46 : 62),
-                                const SizedBox(width: 12),
-                                Text(
-                                  'Griyo',
-                                  style: theme.textTheme.titleLarge,
-                                ),
-                              ],
-                            ),
+                            GriyoBrandMark(size: compact ? 46 : 62),
                             SizedBox(height: compact ? 12 : 22),
                             Semantics(
                               header: true,

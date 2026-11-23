@@ -314,7 +314,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       body: Stack(
         children: [
           Positioned.fill(
@@ -383,8 +383,9 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                       height: 52,
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(17),
+                        color: AppColors.surface,
+                        border: Border.all(color: AppColors.border),
+                        borderRadius: BorderRadius.circular(24),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.12),
@@ -493,7 +494,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                 selected: selected,
                 avatar: Icon(kind.icon, size: 16, color: kind.color),
                 label: Text(kind.label(context)),
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.surface,
                 selectedColor: AppColors.primaryLight,
                 onSelected: (value) => _toggleQuickFilter(kind, value),
               ),
@@ -770,7 +771,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                           style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.textDark,
                           ),
                         ),
                       ),
@@ -786,7 +787,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                           child: const Icon(
                             Icons.close_rounded,
                             size: 18,
-                            color: Color(0xFF475569),
+                            color: AppColors.textMuted,
                           ),
                         ),
                       ),
@@ -854,9 +855,9 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
                           borderRadius: BorderRadius.circular(11),
                         ),
                       ),
-                      child: const Text(
-                        'View Details',
-                        style: TextStyle(
+                      child: Text(
+                        context.tr('View details', 'বিস্তারিত দেখুন'),
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
                         ),
@@ -941,7 +942,7 @@ class _HomeMapScreenState extends State<HomeMapScreen> {
       overflow: TextOverflow.ellipsis,
       style: const TextStyle(
         fontSize: 10.5,
-        color: Color(0xFF475569),
+        color: AppColors.textMuted,
         fontWeight: FontWeight.w600,
       ),
     );

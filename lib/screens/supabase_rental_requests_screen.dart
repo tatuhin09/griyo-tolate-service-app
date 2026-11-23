@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/griyo_ui.dart';
 import '../core/backend/native_supabase_auth.dart';
 import '../core/localization/app_language.dart';
 import '../core/property/property_repositories.dart';
@@ -92,6 +93,14 @@ class _SupabaseRentalRequestsScreenState
     ).showSnackBar(SnackBar(content: Text(context.tr(en, bn))));
   }
 
+  Future<void> _post() async {
+    final published = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const LookingForPostScreen()),
+    );
+    if (published == true && mounted) _reload(mine: true);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -100,14 +109,8 @@ class _SupabaseRentalRequestsScreenState
     ),
     floatingActionButton: FloatingActionButton(
       tooltip: context.tr('Post a home request', 'বাসার চাহিদা পোস্ট করুন'),
+      onPressed: _post,
       child: const Icon(Icons.add),
-      onPressed: () async {
-        final published = await Navigator.push<bool>(
-          context,
-          MaterialPageRoute(builder: (_) => const LookingForPostScreen()),
-        );
-        if (published == true && mounted) _reload(mine: true);
-      },
     ),
     body: Column(
       children: [
@@ -157,15 +160,21 @@ class _SupabaseRentalRequestsScreenState
                   padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
                   children: [
                     if (rows.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          context.tr(
-                            'No home requests yet.',
-                            'এখনো কোনো বাসার চাহিদা নেই।',
-                          ),
-                          textAlign: TextAlign.center,
+                      GriyoEmptyState(
+                        icon: Icons.search_rounded,
+                        title: context.tr(
+                          'No home requests yet',
+                          'এখনো কোনো বাসার চাহিদা নেই',
                         ),
+                        subtitle: context.tr(
+                          'Tell landlords what kind of home you need.',
+                          'কী ধরনের বাসা খুঁজছেন, মালিকদের জানান।',
+                        ),
+                        actionLabel: context.tr(
+                          'Post a request',
+                          'চাহিদা পোস্ট করুন',
+                        ),
+                        onAction: _post,
                       ),
                     for (final row in rows) _tile(row),
                   ],
@@ -197,9 +206,10 @@ class _SupabaseRentalRequestsScreenState
       row['preferred_area'],
       row['property_type'],
       if (budget.isNotEmpty) budget,
-      if (!open) context.tr('Closed', 'বন্ধ'),
     ].join(' · ');
-    return Card(
+    return GriyoSurface(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.zero,
       child: ListTile(
         leading: const Icon(Icons.person_search_outlined),
         title: Text(
@@ -207,7 +217,21 @@ class _SupabaseRentalRequestsScreenState
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
-        subtitle: Text(subtitle),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(subtitle),
+            const SizedBox(height: 5),
+            Chip(
+              visualDensity: VisualDensity.compact,
+              label: Text(
+                open
+                    ? context.tr('Active', 'চালু')
+                    : context.tr('Closed', 'বন্ধ'),
+              ),
+            ),
+          ],
+        ),
         onTap: _busyId == null ? () => _open(id) : null,
         trailing: owned
             ? PopupMenuButton<bool>(

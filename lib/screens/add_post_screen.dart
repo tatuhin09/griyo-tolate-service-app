@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../widgets/rental_property_types.dart';
 import '../theme/app_colors.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -101,27 +102,6 @@ class _AddPostScreenState extends State<AddPostScreen> {
   static const _text = AppColors.textDark;
   static const _muted = AppColors.textMuted;
   static const _border = AppColors.border;
-
-  static const List<String> _propertyTypes = [
-    'Apartment / Flat',
-    'House',
-    'Villa',
-    'Duplex',
-    'Studio Apartment',
-    'Room',
-    'Sublet',
-    'Hostel / Mess',
-    'Shared Apartment',
-    'Paying Guest',
-    'Serviced Apartment',
-    'Shop',
-    'Office',
-    'Showroom',
-    'Warehouse',
-    'Land',
-    'Parking Space',
-    'Other',
-  ];
 
   static const List<String> _propertyFeatures = [
     'Newly Built',
@@ -941,7 +921,7 @@ class _AddPostScreenState extends State<AddPostScreen> {
                           label: 'Property type',
                           icon: Icons.apartment_outlined,
                           value: _propertyType,
-                          items: _propertyTypes,
+                          items: rentalPropertyTypes,
                           onChanged: (value) =>
                               setState(() => _propertyType = value!),
                         ),
@@ -1318,7 +1298,10 @@ class _AddPostScreenState extends State<AddPostScreen> {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (context, constraints) {
-            final itemWidth = (constraints.maxWidth - 10) / 2;
+            final scaledLabel = MediaQuery.textScalerOf(context).scale(14);
+            final itemWidth = constraints.maxWidth >= 520 && scaledLabel <= 18
+                ? (constraints.maxWidth - 10) / 2
+                : constraints.maxWidth;
 
             return Wrap(
               spacing: 10,
@@ -2085,75 +2068,31 @@ class _AddPostScreenState extends State<AddPostScreen> {
     ValueChanged<int> onChanged,
   ) {
     return Container(
-      height: 70,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+      constraints: const BoxConstraints(minHeight: 64),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: _box(),
       child: Row(
         children: [
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: _primary.withValues(alpha: .09),
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Icon(icon, color: _primary, size: 16),
-          ),
+          Icon(icon, color: _primary, size: 20),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
-                color: _text,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.w700, color: _text),
             ),
           ),
-          const SizedBox(width: 5),
-          _miniButton(
-            Icons.remove_rounded,
-            value > 0 ? () => onChanged(value - 1) : null,
+          IconButton(
+            tooltip: context.tr('Decrease $label', 'এক কমান'),
+            onPressed: value > 0 ? () => onChanged(value - 1) : null,
+            icon: const Icon(Icons.remove_rounded),
           ),
-          SizedBox(
-            width: 22,
-            child: Center(
-              child: Text(
-                '$value',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w900,
-                  color: _text,
-                ),
-              ),
-            ),
+          Text('$value', style: const TextStyle(fontWeight: FontWeight.w800)),
+          IconButton(
+            tooltip: context.tr('Increase $label', 'এক বাড়ান'),
+            onPressed: () => onChanged(value + 1),
+            icon: const Icon(Icons.add_rounded),
           ),
-          _miniButton(Icons.add_rounded, () => onChanged(value + 1)),
         ],
-      ),
-    );
-  }
-
-  Widget _miniButton(IconData icon, VoidCallback? onTap) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
-      child: Container(
-        width: 25,
-        height: 25,
-        decoration: BoxDecoration(
-          color: onTap == null ? const Color(0xFFF0EEF5) : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: _border),
-        ),
-        child: Icon(
-          icon,
-          size: 16,
-          color: onTap == null ? _muted.withValues(alpha: .4) : _text,
-        ),
       ),
     );
   }
