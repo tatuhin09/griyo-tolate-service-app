@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/griyo_ui.dart';
 
 import '../core/localization/app_language.dart';
 import '../services/supabase_chat.dart';
@@ -152,7 +153,9 @@ class _MessagesScreenState extends State<_MessagesScreen> {
                     'property' => context.tr('Rental post', 'ভাড়ার পোস্ট'),
                     _ => context.tr('Home request', 'বাসার চাহিদা'),
                   };
-                  return Card(
+                  return GriyoSurface(
+                    padding: EdgeInsets.zero,
+                    margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       leading: Icon(
                         row['kind'] == 'booking'

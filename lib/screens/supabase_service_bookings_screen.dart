@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/griyo_ui.dart';
 
 import '../core/localization/app_language.dart';
 import '../services/supabase_services.dart';
@@ -82,7 +83,9 @@ class _SupabaseServiceBookingsScreenState
                 itemCount: rows.length,
                 itemBuilder: (context, index) {
                   final row = rows[index];
-                  return Card(
+                  return GriyoSurface(
+                    padding: EdgeInsets.zero,
+                    margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       leading: const Icon(Icons.event_note_outlined),
                       title: Text(row['service_title'] as String),

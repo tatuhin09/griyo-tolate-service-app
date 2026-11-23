@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../widgets/griyo_ui.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -748,7 +749,9 @@ class _SupabaseProviderCenterState extends State<SupabaseProviderCenter>
                 ),
                 const SizedBox(height: 16),
                 for (final listing in approved ? listings : <ServiceRow>[])
-                  Card(
+                  GriyoSurface(
+                    padding: EdgeInsets.zero,
+                    margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
                       title: Text(listing['title'] as String),
                       subtitle: Text(
