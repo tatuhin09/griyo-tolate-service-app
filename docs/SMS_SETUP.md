@@ -1,6 +1,6 @@
 # Supabase phone OTP
 
-The Flutter phone option is off by default. Email sign-in stays available. This implementation handles phone sign-up or sign-in. Linking a verified phone to an existing email account is a separate, unfinished flow. A phone sign-in can therefore create a separate identity.
+The Flutter phone option is off by default. Email sign-in stays available. This implementation handles phone sign-up or sign-in. To keep an existing email account, sign in by email first and use **Profile → Link or change mobile number**. The app uses Supabase's phone-change verification and checks that the verified identity remains the same account. It does not merge an already-registered phone account with an email account. The public profile verification flag is not updated by the client.
 
 ## Setup before enabling the Flutter option
 

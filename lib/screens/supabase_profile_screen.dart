@@ -4,6 +4,7 @@ import '../core/backend/native_supabase_auth.dart';
 import '../core/localization/app_language.dart';
 import '../core/property/property_record.dart';
 import '../core/property/property_repositories.dart';
+import '../core/property/supabase_property_repository.dart';
 import '../services/report_service.dart';
 import '../services/supabase_phone_push.dart';
 import '../theme/app_colors.dart';
@@ -13,6 +14,7 @@ import 'add_post_screen.dart';
 import 'griyo_managed_content_ui.dart';
 import 'supabase_blocked_contacts_screen.dart';
 import 'supabase_reports_screen.dart';
+import 'supabase_phone_otp_screen.dart';
 
 /// Redesigned Profile tab.
 ///
@@ -69,6 +71,21 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
     }
   }
 
+  Future<void> _linkPhone() async {
+    final linked = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const SupabasePhoneOtpScreen(
+          linking: true,
+          request: NativeSupabaseAuth.requestPhoneLink,
+          verify: NativeSupabaseAuth.verifyPhoneLink,
+        ),
+      ),
+    );
+    if (mounted && linked == true) {
+      _feedback('Mobile number verified.', 'মোবাইল নম্বর যাচাই হয়েছে।');
+    }
+  }
+
   Future<void> _postRental() async {
     await Navigator.push<bool>(
       context,
@@ -88,6 +105,17 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
     setState(() => _busy = true);
     try {
       final repository = PropertyRepositories.current;
+      if (action == 'confirm-availability' &&
+          repository is SupabasePropertyRepository) {
+        await repository.confirmAvailability(record.id);
+        if (mounted) {
+          _feedback(
+            'Availability confirmed.',
+            'বাসাটি খালি আছে বলে নিশ্চিত করা হয়েছে।',
+          );
+        }
+        return;
+      }
       if (action == 'relist') {
         await repository.relist(record.id);
       } else {
@@ -192,6 +220,16 @@ class _SupabaseProfileScreenState extends State<SupabaseProfileScreen> {
                       ),
                     ),
                   ),
+                  if (NativeSupabaseAuth.phoneOtpEnabled &&
+                      NativeSupabaseAuth.user?.email?.isNotEmpty == true)
+                    _MenuTile(
+                      icon: Icons.phone_android_outlined,
+                      title: context.tr(
+                        'Link or change mobile number',
+                        'মোবাইল নম্বর যুক্ত করুন বা বদলান',
+                      ),
+                      onTap: _linkPhone,
+                    ),
                   if (SupabasePhonePush.available) const _PhonePushTile(),
                   const Padding(
                     padding: EdgeInsets.fromLTRB(16, 4, 16, 12),
@@ -606,6 +644,13 @@ class _PostTile extends StatelessWidget {
             value: 'edit',
             child: Text(context.tr('Edit', 'সম্পাদনা')),
           ),
+          if (status == 'active' &&
+              post.isAvailable &&
+              PropertyRepositories.current is SupabasePropertyRepository)
+            PopupMenuItem(
+              value: 'confirm-availability',
+              child: Text(context.tr('Still available', 'এখনো খালি আছে')),
+            ),
           if (status == 'active')
             PopupMenuItem(
               value: 'paused',

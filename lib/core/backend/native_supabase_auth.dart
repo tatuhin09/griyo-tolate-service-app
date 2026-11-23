@@ -26,6 +26,28 @@ class NativeSupabaseAuth {
     }
   }
 
+  static Future<void> requestPhoneLink(String phone) async {
+    if (user == null) throw const AuthException('Sign in again');
+    await auth.updateUser(
+      UserAttributes(phone: normalizeBangladeshMobile(phone)),
+    );
+  }
+
+  static Future<void> verifyPhoneLink(String phone, String code) async {
+    final accountId = user?.id;
+    if (accountId == null) throw const AuthException('Sign in again');
+    final response = await auth.verifyOTP(
+      phone: normalizeBangladeshMobile(phone),
+      token: code,
+      type: OtpType.phoneChange,
+    );
+    if (response.user?.id != accountId ||
+        response.user?.phoneConfirmedAt == null ||
+        user?.id != accountId) {
+      throw const AuthException('Phone verification incomplete');
+    }
+  }
+
   static const confirmationUrl = 'bd.griyo.app://auth/confirm';
   static const recoveryUrl = 'bd.griyo.app://auth/recovery';
 

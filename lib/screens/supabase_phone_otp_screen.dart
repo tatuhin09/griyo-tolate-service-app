@@ -11,10 +11,12 @@ import '../widgets/auth_form.dart';
 class SupabasePhoneOtpScreen extends StatefulWidget {
   const SupabasePhoneOtpScreen({
     super.key,
+    this.linking = false,
     this.request = NativeSupabaseAuth.requestOtp,
     this.verify = NativeSupabaseAuth.verifyOtp,
   });
 
+  final bool linking;
   final Future<void> Function(String phone) request;
   final Future<void> Function(String phone, String code) verify;
 
@@ -122,7 +124,7 @@ class _SupabasePhoneOtpScreenState extends State<SupabasePhoneOtpScreen> {
     if (verified && mounted) {
       // PopScope observes the busy state on the next frame.
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) Navigator.of(context).maybePop();
+        if (mounted) Navigator.of(context).maybePop(true);
       });
     }
   }
@@ -132,7 +134,12 @@ class _SupabasePhoneOtpScreenState extends State<SupabasePhoneOtpScreen> {
     final recipient = _sentTo;
     return AuthPage(
       title: recipient == null
-          ? context.tr('Sign in with phone', 'ফোন নম্বর দিয়ে লগইন')
+          ? widget.linking
+                ? context.tr(
+                    'Link your mobile number',
+                    'মোবাইল নম্বর যুক্ত করুন',
+                  )
+                : context.tr('Sign in with phone', 'ফোন নম্বর দিয়ে লগইন')
           : context.tr('Verify your number', 'ফোন নম্বর যাচাই করুন'),
       description: recipient == null
           ? context.tr(
