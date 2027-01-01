@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/localization/app_language.dart';
-
 import '../services/customer_navigation_controller.dart';
 import '../theme/app_colors.dart';
 import 'home_screen.dart';
@@ -59,10 +58,217 @@ class _MainNavigationState extends State<MainNavigation> {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Keep the existing compact mobile navigation untouched. Wide screens
+        // get a persistent navigation rail with the same destinations.
+        if (constraints.maxWidth >= 900) {
+          return _buildWideNavigation(context);
+        }
+        return _buildCompactNavigation(context);
+      },
+    );
+  }
+
+  Widget _buildCompactNavigation(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
       body: IndexedStack(index: _selectedIndex, children: _pages),
       bottomNavigationBar: _buildBottomNavigationBar(context),
+    );
+  }
+
+  Widget _buildWideNavigation(BuildContext context) {
+    final destinations = [
+      (Icons.home_outlined, Icons.home_rounded, context.tr('Home', 'হোম')),
+      (
+        Icons.home_repair_service_outlined,
+        Icons.home_repair_service_rounded,
+        context.tr('Services', 'সেবা'),
+      ),
+      (Icons.add_circle_outline_rounded, Icons.add_circle_rounded,
+          context.tr('Create post', 'পোস্ট দিন')),
+      (Icons.bookmark_border_rounded, Icons.bookmark_rounded,
+          context.tr('Saved', 'সংরক্ষিত')),
+      (Icons.person_outline_rounded, Icons.person_rounded,
+          context.tr('Profile', 'প্রোফাইল')),
+    ];
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Row(
+        children: [
+          Container(
+            width: 248,
+            decoration: BoxDecoration(
+              color: AppColors.navBackground,
+              border: const Border(
+                right: BorderSide(color: AppColors.border),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.shadow.withValues(alpha: 0.04),
+                  blurRadius: 20,
+                  offset: const Offset(5, 0),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 24, 18, 28),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.home_work_rounded,
+                            color: AppColors.primary,
+                            size: 23,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Text(
+                          'Griyo',
+                          style: TextStyle(
+                            color: AppColors.textDark,
+                            fontSize: 25,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -0.8,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                    child: Text(
+                      context.tr('WORKSPACE', 'ওয়ার্কস্পেস'),
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.3,
+                      ),
+                    ),
+                  ),
+                  for (var index = 0; index < destinations.length; index++)
+                    _wideNavItem(
+                      index: index,
+                      icon: destinations[index].$1,
+                      activeIcon: destinations[index].$2,
+                      label: destinations[index].$3,
+                    ),
+                  const Spacer(),
+                  Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.verified_user_outlined,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                context.tr(
+                                  'Find your place with confidence.',
+                                  'বিশ্বাসের সঙ্গে খুঁজুন আপনার ঠিকানা।',
+                                ),
+                                style: const TextStyle(
+                                  color: AppColors.primaryDark,
+                                  fontSize: 12,
+                                  height: 1.35,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ColoredBox(
+              color: AppColors.background,
+              child: IndexedStack(index: _selectedIndex, children: _pages),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _wideNavItem({
+    required int index,
+    required IconData icon,
+    required IconData activeIcon,
+    required String label,
+  }) {
+    final selected = _selectedIndex == index;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+      child: Material(
+        color: selected ? AppColors.primaryLight : Colors.transparent,
+        borderRadius: BorderRadius.circular(13),
+        child: InkWell(
+          onTap: () => _onItemTapped(index),
+          borderRadius: BorderRadius.circular(13),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+            child: Row(
+              children: [
+                Icon(
+                  selected ? activeIcon : icon,
+                  size: 21,
+                  color: selected ? AppColors.primary : AppColors.navInactive,
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      color: selected
+                          ? AppColors.primaryDark
+                          : AppColors.textBody,
+                      fontSize: 13,
+                      fontWeight:
+                          selected ? FontWeight.w800 : FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (selected)
+                  Container(
+                    width: 5,
+                    height: 5,
+                    decoration: const BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -155,7 +361,8 @@ class _MainNavigationState extends State<MainNavigation> {
                   child: Icon(
                     selected ? activeIcon : icon,
                     size: selected ? 21 : 20,
-                    color: selected ? AppColors.primary : AppColors.navInactive,
+                    color:
+                        selected ? AppColors.primary : AppColors.navInactive,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -165,10 +372,10 @@ class _MainNavigationState extends State<MainNavigation> {
                   style: TextStyle(
                     fontSize: 9.5,
                     height: 1.1,
-                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                    color: selected
-                        ? AppColors.primaryDark
-                        : AppColors.navInactive,
+                    fontWeight:
+                        selected ? FontWeight.w800 : FontWeight.w600,
+                    color:
+                        selected ? AppColors.primaryDark : AppColors.navInactive,
                   ),
                 ),
               ],
