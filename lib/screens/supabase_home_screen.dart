@@ -82,43 +82,166 @@ class _SupabaseHomeScreenState extends State<SupabaseHomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _selected,
-        children: [
-          _SupabaseRentals(alerts: _alerts),
-          SupabaseRentalRequestsScreen(alerts: _alerts),
-          SupabaseServicesScreen(alerts: _alerts),
-          const SavedScreen(),
-          _SupabaseProfile(initial: widget.profile),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selected,
-        onDestinationSelected: (index) => setState(() => _selected = index),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.home_outlined),
-            label: context.tr('Rentals', 'ভাড়ার বাসা'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_search_outlined),
-            label: context.tr('Looking For', 'বাসা খুঁজছি'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.handyman_outlined),
-            label: context.tr('Services', 'সেবা'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.bookmark_outline),
-            label: context.tr('Saved', 'সেভ করা'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            label: context.tr('Profile', 'প্রোফাইল'),
-          ),
-        ],
-      ),
+    final destinations = [
+      (Icons.home_outlined, Icons.home_rounded,
+          context.tr('Rentals', 'ভাড়ার বাসা')),
+      (Icons.person_search_outlined, Icons.person_search_rounded,
+          context.tr('Looking For', 'বাসা খুঁজছি')),
+      (Icons.handyman_outlined, Icons.handyman_rounded,
+          context.tr('Services', 'সেবা')),
+      (Icons.bookmark_outline, Icons.bookmark_rounded,
+          context.tr('Saved', 'সেভ করা')),
+      (Icons.person_outline, Icons.person_rounded,
+          context.tr('Profile', 'প্রোফাইল')),
+    ];
+
+    final pages = [
+      _SupabaseRentals(alerts: _alerts),
+      SupabaseRentalRequestsScreen(alerts: _alerts),
+      SupabaseServicesScreen(alerts: _alerts),
+      const SavedScreen(),
+      _SupabaseProfile(initial: widget.profile),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 900;
+        return Scaffold(
+          body: wide
+              ? Row(
+                  children: [
+                    Container(
+                      width: 248,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        border: Border(
+                          right: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
+                        ),
+                      ),
+                      child: SafeArea(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(24, 26, 18, 30),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 42,
+                                    height: 42,
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Icon(
+                                      Icons.home_work_rounded,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Text(
+                                    'Griyo',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                              child: Text(
+                                context.tr('WORKSPACE', 'ওয়ার্কস্পেস'),
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .labelSmall
+                                    ?.copyWith(
+                                      letterSpacing: 1.2,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                            ),
+                            for (var index = 0;
+                                index < destinations.length;
+                                index++)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 3,
+                                ),
+                                child: ListTile(
+                                  selected: _selected == index,
+                                  selectedTileColor: Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(13),
+                                  ),
+                                  leading: Icon(
+                                    _selected == index
+                                        ? destinations[index].$2
+                                        : destinations[index].$1,
+                                  ),
+                                  title: Text(
+                                    destinations[index].$3,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  onTap: () =>
+                                      setState(() => _selected = index),
+                                ),
+                              ),
+                            const Spacer(),
+                            Padding(
+                              padding: const EdgeInsets.all(18),
+                              child: Text(
+                                context.tr(
+                                  'Find your place with confidence.',
+                                  'বিশ্বাসের সঙ্গে খুঁজুন আপনার ঠিকানা।',
+                                ),
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: IndexedStack(
+                        index: _selected,
+                        children: pages,
+                      ),
+                    ),
+                  ],
+                )
+              : IndexedStack(index: _selected, children: pages),
+          bottomNavigationBar: wide
+              ? null
+              : NavigationBar(
+                  selectedIndex: _selected,
+                  onDestinationSelected: (index) =>
+                      setState(() => _selected = index),
+                  destinations: [
+                    for (final destination in destinations)
+                      NavigationDestination(
+                        icon: Icon(destination.$1),
+                        selectedIcon: Icon(destination.$2),
+                        label: destination.$3,
+                      ),
+                  ],
+                ),
+        );
+      },
     );
   }
 }
