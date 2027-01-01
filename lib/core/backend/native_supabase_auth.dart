@@ -19,24 +19,24 @@ class NativeSupabaseAuth {
       : 'bd.griyo.app://auth/recovery';
 
   static bool acceptsRedirect(Uri uri) {
-    final marker = uri.queryParameters['griyo_auth'];
-    if (marker != 'confirm' && marker != 'recovery') return false;
+    final hasAuthResult = uri.queryParameters.containsKey('code') ||
+        uri.queryParameters.containsKey('error') ||
+        uri.fragment.startsWith('error=');
 
     if (kIsWeb) {
+      final marker = uri.queryParameters['griyo_auth'];
       final current = Uri.base;
-      return uri.scheme == current.scheme &&
+      return (marker == 'confirm' || marker == 'recovery') &&
+          uri.scheme == current.scheme &&
           uri.host == current.host &&
           uri.port == current.port &&
-          (uri.queryParameters.containsKey('code') ||
-              uri.queryParameters.containsKey('error') ||
-              uri.fragment.startsWith('error='));
+          hasAuthResult;
     }
 
     return uri.scheme == 'bd.griyo.app' &&
         uri.host == 'auth' &&
-        (uri.queryParameters.containsKey('code') ||
-            uri.queryParameters.containsKey('error') ||
-            uri.fragment.startsWith('error='));
+        (uri.path == '/confirm' || uri.path == '/recovery') &&
+        hasAuthResult;
   }
 
   static GoTrueClient get auth => BackendBootstrap.client.auth;
