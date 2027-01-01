@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -67,8 +68,12 @@ class _SupabaseAuthScreenState extends State<SupabaseAuthScreen> {
             setState(() {
               _confirmation = true;
               _status = (context) => context.tr(
-                'Open the verification link sent to your email on this phone.',
-                'ইমেইলে পাঠানো যাচাইয়ের লিংক এই ফোনে খুলুন।',
+                kIsWeb
+                    ? 'Open the verification link sent to your email in this browser.'
+                    : 'Open the verification link sent to your email on this phone.',
+                kIsWeb
+                    ? 'ইমেইলে পাঠানো যাচাইয়ের লিংক এই ব্রাউজারে খুলুন।'
+                    : 'ইমেইলে পাঠানো যাচাইয়ের লিংক এই ফোনে খুলুন.',
               );
             });
           }
@@ -77,8 +82,12 @@ class _SupabaseAuthScreenState extends State<SupabaseAuthScreen> {
           if (mounted) {
             setState(
               () => _status = (context) => context.tr(
-                'If an account uses this email, a password reset link will arrive shortly. Open it on this phone.',
-                'এই ইমেইলে অ্যাকাউন্ট থাকলে পাসওয়ার্ড বদলানোর লিংক পাবেন। লিংকটি এই ফোনে খুলুন।',
+                kIsWeb
+                    ? 'If an account uses this email, a password reset link will arrive shortly. Open it in this browser.'
+                    : 'If an account uses this email, a password reset link will arrive shortly. Open it on this phone.',
+                kIsWeb
+                    ? 'এই ইমেইলে অ্যাকাউন্ট থাকলে পাসওয়ার্ড বদলানোর লিংক পাবেন। লিংকটি এই ব্রাউজারে খুলুন।'
+                    : 'এই ইমেইলে অ্যাকাউন্ট থাকলে পাসওয়ার্ড বদলানোর লিংক পাবেন। লিংকটি এই ফোনে খুলুন।',
               ),
             );
           }
@@ -157,8 +166,12 @@ class _SupabaseAuthScreenState extends State<SupabaseAuthScreen> {
           _error ??
           (widget.linkError
               ? (context) => context.tr(
-                  'This link could not be opened. Request a fresh one on this phone.',
-                  'লিংকটি খোলা যায়নি। এই ফোন থেকে নতুন লিংক চান।',
+                  kIsWeb
+                      ? 'This link could not be opened. Request a fresh one in this browser.'
+                      : 'This link could not be opened. Request a fresh one on this phone.',
+                  kIsWeb
+                      ? 'লিংকটি খোলা যায়নি। এই ব্রাউজার থেকে নতুন লিংক চান।'
+                      : 'লিংকটি খোলা যায়নি। এই ফোন থেকে নতুন লিংক চান।',
                 )
               : null),
       children: [
