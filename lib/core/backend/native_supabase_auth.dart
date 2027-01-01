@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'backend_bootstrap.dart';
@@ -7,16 +8,37 @@ class NativeSupabaseAuth {
       String.fromEnvironment('GRIYO_AUTH_BACKEND', defaultValue: 'firebase') ==
       'supabase';
 
-  static const confirmationUrl = 'bd.griyo.app://auth/confirm';
-  static const recoveryUrl = 'bd.griyo.app://auth/recovery';
+  /// Use the mobile deep link on native platforms and same-origin HTTPS routes
+  /// on web. The web host is resolved at runtime so preview/custom domains work.
+  static String get confirmationUrl => kIsWeb
+      ? Uri.base.resolve('/auth/confirm').toString()
+      : 'bd.griyo.app://auth/confirm';
 
-  static bool acceptsRedirect(Uri uri) =>
-      uri.scheme == 'bd.griyo.app' &&
-      uri.host == 'auth' &&
-      (uri.path == '/confirm' || uri.path == '/recovery') &&
-      (uri.queryParameters.containsKey('code') ||
-          uri.queryParameters.containsKey('error') ||
-          uri.fragment.startsWith('error='));
+  static String get recoveryUrl => kIsWeb
+      ? Uri.base.resolve('/auth/recovery').toString()
+      : 'bd.griyo.app://auth/recovery';
+
+  static bool acceptsRedirect(Uri uri) {
+    final pathAllowed =
+        uri.path == '/auth/confirm' || uri.path == '/auth/recovery';
+    if (!pathAllowed) return false;
+
+    if (kIsWeb) {
+      final current = Uri.base;
+      return uri.scheme == current.scheme &&
+          uri.host == current.host &&
+          uri.port == current.port &&
+          (uri.queryParameters.containsKey('code') ||
+              uri.queryParameters.containsKey('error') ||
+              uri.fragment.startsWith('error='));
+    }
+
+    return uri.scheme == 'bd.griyo.app' &&
+        uri.host == 'auth' &&
+        (uri.queryParameters.containsKey('code') ||
+            uri.queryParameters.containsKey('error') ||
+            uri.fragment.startsWith('error='));
+  }
 
   static GoTrueClient get auth => BackendBootstrap.client.auth;
   static User? get user {
