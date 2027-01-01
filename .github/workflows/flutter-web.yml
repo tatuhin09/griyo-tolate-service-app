@@ -43,4 +43,9 @@ jobs:
         run: flutter test --no-pub
 
       - name: Build web release
-        run: flutter build web --release --no-pub
+        run: >-
+          flutter build web --release --no-pub
+          --dart-define=GRIYO_SUPABASE_ENABLED=true
+          --dart-define=GRIYO_AUTH_BACKEND=supabase
+          --dart-define=SUPABASE_URL=https://dxlwqqccspyhjvkjsazw.supabase.co
+          --dart-define=SUPABASE_PUBLISHABLE_KEY=sb_publishable_LnnoPle1zZRefvGendcc0Q_8fX_uO9V
