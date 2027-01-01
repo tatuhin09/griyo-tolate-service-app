@@ -11,17 +11,16 @@ class NativeSupabaseAuth {
   /// Use the mobile deep link on native platforms and same-origin HTTPS routes
   /// on web. The web host is resolved at runtime so preview/custom domains work.
   static String get confirmationUrl => kIsWeb
-      ? Uri.base.resolve('/auth/confirm').toString()
+      ? Uri.base.resolve('/?griyo_auth=confirm').toString()
       : 'bd.griyo.app://auth/confirm';
 
   static String get recoveryUrl => kIsWeb
-      ? Uri.base.resolve('/auth/recovery').toString()
+      ? Uri.base.resolve('/?griyo_auth=recovery').toString()
       : 'bd.griyo.app://auth/recovery';
 
   static bool acceptsRedirect(Uri uri) {
-    final pathAllowed =
-        uri.path == '/auth/confirm' || uri.path == '/auth/recovery';
-    if (!pathAllowed) return false;
+    final marker = uri.queryParameters['griyo_auth'];
+    if (marker != 'confirm' && marker != 'recovery') return false;
 
     if (kIsWeb) {
       final current = Uri.base;
